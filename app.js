@@ -6,6 +6,7 @@ const markdownPreview = $('#markdown-preview')
 const name=new URLSearchParams(location.search).get('sample')==='release'?'Пример Markdown':'design_system'
 const key='saby-demo:'+name
 let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view', past=[],future=[],selected=null
+const isEditing = (current = mode) => current === 'md' || current === 'rich'
 const icons={'Маркированный список':'e6c7','Нумерованный список':'e6c8','Чек-лист':'e76f','Гиперссылка':'e6a7','Изображение':'e9a3','Таблица':'e958','Эмодзи':'e9a7','Блок кода':'ea88','Инфоблок':'e64b','Цитата':'quote','Инлайн-иконка':'e9a7'}
 const toolbarIcons = {
   "quote": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 512 512\" aria-hidden=\"true\">\n<path transform=\"translate(0 480) scale(1 -1)\" d=\"M64 341Q64 359 76.5 371.5Q89 384 107 384H405Q423 384 435.5 371.5Q448 359 448 341V149Q448 131 435.5 118.5Q423 106 405 106H235L149 42V106H107Q89 106 76.5 118.5Q64 131 64 149ZM107 362Q98 362 91.5 356.0Q85 350 85 341V149Q85 140 91.5 134.0Q98 128 107 128H405Q414 128 420.5 134.0Q427 140 427 149V341Q427 350 420.5 356.0Q414 362 405 362ZM272 258Q272 275 283.5 286.5Q295 298 312 298Q329 298 340.5 286.5Q352 275 352 258V255Q352 217 326 193L299 165L312 218Q295 218 283.5 229.5Q272 241 272 258ZM200 298Q217 298 228.5 286.5Q240 275 240 258V255Q240 217 214 193L187 165L200 218Q183 218 171.5 229.5Q160 241 160 258Q160 275 171.5 286.5Q183 298 200 298Z\" fill=\"currentColor\"/>\n</svg>",
@@ -206,7 +207,7 @@ function menu(anchor){
  const items = document.createElement('div')
  items.className = 'file-menu-items'
  list.append(items)
- const edit = mode!=='view'
+ const edit = isEditing()
  const run = action => () => {
    closePopup()
    anchor.focus({preventScroll:true})
@@ -356,7 +357,7 @@ const header=BuilderHeader.mount($('header'),{
  onZoom:z=>{page.style.zoom=z/100;fit()},onRevision:versions,
  onEdit:startEditing,onSave:save,
  onUndo:()=>step(past,future),onRedo:()=>step(future,past),
- onClose:()=>leave(()=>{if(mode==='view'){$('#files').showModal()}else display('view')})
+ onClose:()=>leave(()=>{if(isEditing())display('view');else $('#files').showModal()})
 })
 function sync(){
  $('[data-bhd-cmd="undo"]')?.toggleAttribute('disabled',!past.length)
@@ -397,10 +398,17 @@ function paint(){
  imageTools.hidden=true
  cellPlaceholder.hidden=true
  if(popup.classList.contains('widget-menu'))closePopup()
- article.hidden=mode!=='rich'
+ const rich=mode==='rich'
+ const preview=mode==='view-rich'
+ article.hidden=!rich&&!preview
+ article.contentEditable=String(rich)
+ if(rich)article.setAttribute('role','textbox')
+ else article.removeAttribute('role')
+ article.setAttribute('aria-label',preview?'Предпросмотр':'БТР')
  source.hidden=mode!=='md'
  markdownPreview.hidden=mode!=='view'
- if(mode==='rich'){renderRich(draft);updateEditingTools()}
+ if(rich){renderRich(draft);updateEditingTools()}
+ else if(preview)renderRich(draft,false)
  else{
    if(mode==='view')markdownPreview.textContent=draft
    else{
@@ -413,21 +421,27 @@ function paint(){
 }
 function display(next){
  range=null;tools.querySelectorAll('.active').forEach(b=>b.classList.remove('active'))
- const edit=next!=='view',rich=next==='rich'
+ const edit=isEditing(next),rich=next==='rich'
  mode=next
  if(!edit){past=[];future=[]}
  closePopup()
  document.body.classList.toggle('edit',edit)
  header.update({mode:edit?'edit':'read',revision:{image:'imgUserImage.png',date:revisionDate(),editing:true}})
  document.body.classList.toggle('rich-mode', rich)
- if(edit){
-   const center=$('.bhd__center')
-   center.innerHTML='<div class="tumbler tumbler--size-m"></div>'
-   for(const [id,title,icon] of [['rich','БТР','eab9'],['md','Markdown','ea88']]){
-     const b=button(center.firstChild,title,icon,()=>{if(mode!==id)display(id)})
-     b.className='tumbler__item';b.setAttribute('aria-checked',mode===id);b.setAttribute('role','radio')
-     b.firstChild.className='tumbler__icon'
-   }
+ document.body.classList.toggle('preview-mode', next==='view-rich')
+ const center=$('.bhd__center')
+ center.innerHTML='<div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление документа"></div>'
+ const views=edit
+   ? [['rich','БТР','eab9'],['md','Markdown','ea88']]
+   : [['view-rich','Предпросмотр','eab9'],['view','Markdown','ea88']]
+ for(const [id,title,icon] of views){
+   const b=button(center.firstChild,title,icon,()=>{
+     if(mode===id)return
+     display(id)
+     if(!edit)$('.bhd__center [aria-checked="true"]').focus({preventScroll:true})
+   })
+   b.className='tumbler__item';b.setAttribute('aria-checked',mode===id);b.setAttribute('role','radio')
+   b.firstChild.className='tumbler__icon'
  }
  const side=$('aside');side.replaceChildren()
  if(!edit){
@@ -713,10 +727,11 @@ function widget(element, cell=null){
  position()
 }
 article.onclick=e=>{
+ if(mode!=='rich')return
  const link=e.target.closest('a')
  if(link){
    e.preventDefault()
-   if(mode==='rich'&&getSelection().isCollapsed&&link.hasAttribute('href'))widget(link)
+   if(getSelection().isCollapsed&&link.hasAttribute('href'))widget(link)
    return
  }
  const element=e.target.closest('img,table,pre,hr,.emoji')
@@ -788,13 +803,13 @@ article.onbeforeinput=event=>{
  if(deletion.intersectsNode(title))event.preventDefault()
 }
 article.oninput=()=>{
- if(editingList)return
+ if(mode!=='rich'||editingList)return
  if(unquotedLine&&!isEmptyBlock(unquotedLine))unquotedLine=null
  for(const element of article.querySelectorAll('pre[data-line-numbers]'))updateLineNumbers(element)
  record()
  syncSelection()
 }
-source.oninput=record
+source.oninput=()=>{if(mode==='md')record()}
 
 const textStyles=new Map([['p','Текст основной'],...[1,2,3,4,5].map(level=>['h'+level,'Заголовок '+level])])
 const styledBlocks=[...textStyles.keys()].join(',')
@@ -1782,7 +1797,7 @@ document.onkeydown=e=>{
      return
    }
  }
- if(mode==='view'||!(e.ctrlKey||e.metaKey))return
+ if(!isEditing()||!(e.ctrlKey||e.metaKey))return
  if(e.code==='KeyS'){e.preventDefault();save()}
  if(e.code==='KeyZ'||e.code==='KeyY'){
    e.preventDefault()
@@ -1801,7 +1816,7 @@ function insertLiteral(text){
  article.oninput()
 }
 article.onpaste=e=>{
- if(e.target.matches('.document-title'))return
+ if(mode!=='rich'||e.target.matches('.document-title'))return
  e.preventDefault()
  const text=e.clipboardData.getData('text/plain')
  if(cursorElement()?.closest('pre,.raw'))insertLiteral(text)

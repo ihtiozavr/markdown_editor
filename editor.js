@@ -110,7 +110,7 @@ function renderToken(token,raw=token.raw){
  return node
 }
 
-function renderRich(md){
+function renderRich(md, editable=true){
  article.replaceChildren()
  originals.clear()
  prefix=''
@@ -144,7 +144,8 @@ function renderRich(md){
      node.textContent=raw
    }else{
      node=renderToken(token,raw)
-     if(atDocumentStart&&node.matches('h1')){
+     if(atDocumentStart&&node.matches('h1')&&!editable)node.classList.add('document-title')
+     else if(atDocumentStart&&node.matches('h1')){
        const title=document.createElement('input')
        title.type='text'
        title.className='document-title'
@@ -162,6 +163,14 @@ function renderRich(md){
    originals.set(node,last)
  }
  if(!article.childNodes.length)article.append(blankParagraph())
+ if(!editable){
+   for(const checkbox of article.querySelectorAll('input[type=checkbox]'))checkbox.disabled=true
+   for(const link of article.querySelectorAll('a[href]')){
+     link.removeAttribute('href')
+     link.setAttribute('role','link')
+     link.setAttribute('aria-disabled','true')
+   }
+ }
  outline()
 }
 function richText(){
@@ -224,7 +233,7 @@ const outlineItems = []
 let outlineTarget
 
 function outline(){
- const headings = article.hidden ? [] : [...article.querySelectorAll('h1,h2,h3,h4,h5')]
+ const headings = article.hidden ? [] : [...article.querySelectorAll(':is(h1,h2,h3,h4,h5):not(.document-title)')]
  const titleOffset = Number(!!article.querySelector('.document-title'))
  outlinePanel.classList.toggle('is-empty', !headings.length)
  if (headings.length) outlinePanel.tabIndex = 0

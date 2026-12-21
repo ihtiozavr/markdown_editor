@@ -199,7 +199,7 @@ body:not(.edit) aside button:not(.help):hover{background:#eee}
 .bhd__pill.bhd__pill--save{padding:0 12px;gap:4px}
 .bhd__pill .bhd__save-check{background:transparent;color:var(--icon-success_icon-color);width:auto;height:auto;font-size:16px}
 .bhd__revision .bhd__revision-date{color:var(--text-label_text-color)}
-.rich-mode #page{width:min(820px, calc(100% - 56px));padding-top:60px}
+:is(.rich-mode,.preview-mode) #page{width:min(820px, calc(100% - 56px));padding-top:60px}
 article .document-title{
  display:block;
  width:100%;
@@ -212,6 +212,8 @@ article .document-title{
  letter-spacing:-.1974px;
  margin-bottom:32px;
 }
+.preview-mode .document-title::after{display:none}
+.preview-mode article input[type=checkbox]:disabled{opacity:1}
 article .document-title::placeholder{color:var(--text-label_text-color)}
 #tools .style-trigger:disabled{color:#ccc;box-shadow:none}
 #tools .style-trigger:disabled::after{visibility:hidden}
@@ -320,7 +322,7 @@ article .document-title::placeholder{color:var(--text-label_text-color)}
 @media(max-width:800px){
  main{--rail-width:40px}
  nav{width:40px}
- .rich-mode #page{padding-top:48px}
+ :is(.rich-mode,.preview-mode) #page{padding-top:48px}
 }
 @media(max-width:600px){
  nav{width:22px}
@@ -579,15 +581,16 @@ article th[align=right],article td[align=right]{text-align:right}
  outline:1px solid var(--border-info_border-color);
  outline-offset:0;
 }
-.rich-mode article img{border-radius:4px}
-.rich-mode article table{border-radius:2px}
+:is(.rich-mode,.preview-mode) article img{border-radius:4px}
+:is(.rich-mode,.preview-mode) article table{border-radius:2px}
 .rich-mode article :is(img,pre):not(.chosen):hover{
  outline:1px solid var(--border-info_border-color);
 }
 .rich-mode article .emoji{cursor:pointer;border-radius:4px;padding-block:2px}
 .rich-mode article .emoji:hover{background:var(--background-info_hover_background-color)}
 .rich-mode article .emoji.chosen{background:var(--background-same-info_hover_same_background-color)}
-.rich-mode article a{
+.preview-mode article a{cursor:inherit;text-decoration:underline}
+:is(.rich-mode,.preview-mode) article a{
  text-underline-offset:.16em;
  text-decoration-color:color-mix(in srgb,currentColor 65%,transparent);
 }
@@ -595,7 +598,7 @@ article th[align=right],article td[align=right]{text-align:right}
  color:var(--text-link_hover_text-color);
  text-decoration-color:currentColor;
 }
-.rich-mode article blockquote:not(.info){
+:is(.rich-mode,.preview-mode) article blockquote:not(.info){
  border-inline-start-color:var(--text-text-color);
  padding:.3em .85em;
  font-style:italic;
