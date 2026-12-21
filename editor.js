@@ -104,6 +104,7 @@ function renderToken(token,raw=token.raw){
      markInfoBlock(node,match[1])
    }
  }
+ if(node.matches('blockquote')&&!node.firstElementChild)node.append(blankParagraph())
  prepareWidgets(node)
  if(node.matches(atomicWidgets))node.contentEditable='false'
  return node

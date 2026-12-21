@@ -387,6 +387,7 @@ function step(from,to){
 function paint(){
  setTitleFocus(false)
  range=null
+ unquotedLine=null
  deselect()
  textToolbar.hidden=true
  quickInsert.hidden=true
@@ -452,6 +453,7 @@ function display(next){
 }
 let range
 let widgetCell
+let unquotedLine
 let editingList=false
 let titleFocused=false
 
@@ -757,8 +759,46 @@ popup.onclick=e=>{
 scrollbox.onscroll=()=>{highlight();position();positionPopup()}
 tools.addEventListener('scroll',positionPopup)
 window.onresize=()=>{position();positionPopup()}
+article.onbeforeinput=event=>{
+ if(mode!=='rich'||event.isComposing||!/^delete.*Backward$/.test(event.inputType))return
+ const selection=getSelection()
+ if(!selection.isCollapsed||!selection.rangeCount)return
+ const caret=selection.getRangeAt(0)
+ const element=editorElement(caret.startContainer)
+ const quote=element?.closest('blockquote:not(.info)')
+ if(quote&&isEmptyBlock(quote)&&!quote.querySelector('blockquote')){
+   event.preventDefault()
+   unquotedLine=blankParagraph()
+   quote.replaceWith(unquotedLine)
+   placeCaret(unquotedLine)
+   syncSelection()
+   record()
+   return
+ }
+ if(unquotedLine&&element?.closest('p')===unquotedLine&&isEmptyBlock(unquotedLine)){
+   event.preventDefault()
+   let next=unquotedLine.nextElementSibling
+   if(!next?.matches(styledBlocks)||next.querySelector('img:only-child')){
+     next=blankParagraph()
+     unquotedLine.after(next)
+   }
+   unquotedLine=null
+   placeCaret(next)
+   syncSelection()
+   next.scrollIntoView({block:'nearest'})
+   return
+ }
+ const [target]=event.getTargetRanges()
+ const title=article.querySelector(':scope > .document-title')
+ if(!title||!target)return
+ const deletion=document.createRange()
+ deletion.setStart(target.startContainer,target.startOffset)
+ deletion.setEnd(target.endContainer,target.endOffset)
+ if(deletion.intersectsNode(title))event.preventDefault()
+}
 article.oninput=()=>{
  if(editingList)return
+ if(unquotedLine&&!isEmptyBlock(unquotedLine))unquotedLine=null
  for(const element of article.querySelectorAll('pre[data-line-numbers]'))updateLineNumbers(element)
  record()
  syncSelection()
