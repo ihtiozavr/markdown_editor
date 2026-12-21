@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окно редактора свойств</title>
+<link rel="stylesheet" href="../../../tokens.css">
+<link rel="stylesheet" href="../../../fonts/fonts.css">
+<link rel="stylesheet" href="../../chips/chips.css">
+<link rel="stylesheet" href="../../button/button.css">
+<link rel="stylesheet" href="../../arrow-button/arrow-button.css">
+<link rel="stylesheet" href="../../close-button/close-button.css">
+<link rel="stylesheet" href="../../back/back.css">
+<link rel="stylesheet" href="../../pg-editors/pg-editors.css">
+<link rel="stylesheet" href="../property-editor.css">
+<script src="../../pg-editors/pg-editors.js"></script>
+<script src="../property-editor.js"></script>
+<style>
+  body { margin: 0; padding: 32px; background: var(--background-unaccented_background-color); }
+  .stack { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; }
+</style>
+</head>
+<body>
+<div class="stack">
+
+  <!-- Рабочее окно: чипсы и крестики убирают строки, название правится, сброс всё возвращает -->
+  <section class="pe" id="demo" aria-label="Редактор свойств">
+    <header class="pe__head">
+      <span class="pe__icon" aria-hidden="true">&#xebb9;</span>
+      <label class="pe__name"><input class="pe__name-input" value="Название виджета" aria-label="Название" spellcheck="false"></label>
+      <button type="button" class="pe__mark" hidden aria-label="Вернуть имя">
+        <span class="pe__hint"><span class="pe__hint-icon" aria-hidden="true">&#xe60a;</span><span class="btn btn--link btn--style-default btn--size-m pe__hint-text"></span></span>
+      </button>
+      <div class="pe__cmds">
+        <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+        <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+        <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+      </div>
+    </header>
+    <div class="pe__body">
+      <div class="pe__card">
+        <div class="pe__title">Заголовок группы</div>
+        <div class="pe__rows">
+          <div class="pe__row"><span class="pe__label">Метка</span><span class="pe__editor is-readonly">Редактор</span></div>
+          <div class="pe__row"><span class="pe__label">Длинная метка</span><span class="pe__editor is-readonly">Редактор</span></div>
+          <div class="pe__row"><span class="pe__label">Метка</span><span class="pe__editor is-readonly">Редактор</span></div>
+        </div>
+      </div>
+      <div class="pe__card pe__card--size">
+        <div class="pe__size-editor" data-pe-editor="size" data-pe-value='{"w":{"mode":"auto","px":115,"pct":100},"h":{"mode":"auto","px":32,"pct":100}}'></div>
+        <button type="button" class="arrow-button pe__arrow" data-pe-open="size" aria-label="Размер и отступы"></button>
+      </div>
+      <div class="pe__card">
+        <div class="pe__rows">
+          <div class="pe__row pe__row--style" data-pe-row="radius" hidden>
+            <span class="pe__label pe__label--style">Скругления</span>
+            <div class="pe__row-body" data-pe-editor="radius" data-pe-value='{"tl":8,"tr":8,"br":8,"bl":8}'></div>
+          </div>
+          <div class="pe__row pe__row--style" data-pe-row="border" hidden>
+            <span class="pe__label pe__label--style">Границы</span>
+            <div class="pe__row-body" data-pe-editor="border" data-pe-value='{"color":"#000000","top":1,"right":1,"bottom":1,"left":1}'></div>
+          </div>
+          <div class="pe__row pe__row--style" data-pe-row="shadow" hidden>
+            <span class="pe__label pe__label--style">Тень</span>
+            <div class="pe__row-body" data-pe-editor="shadow" data-pe-value='{"color":"#000000","opacity":14,"blur":8}'></div>
+          </div>
+          <div class="pe__row pe__row--style" data-pe-row="background" data-pe-also="shadow" hidden>
+            <span class="pe__label pe__label--style">Фон</span>
+            <div class="pe__row-body" data-pe-editor="background" data-pe-value='{"color":"#a39c97","opacity":100}'></div>
+          </div>
+        </div>
+      </div>
+      <div class="pe__chips">
+        <button type="button" class="chips chips--optional" data-pe-chip="radius"><span class="chips__caption">Скругления</span></button>
+        <button type="button" class="chips chips--optional" data-pe-chip="border"><span class="chips__caption">Границы</span></button>
+        <button type="button" class="chips chips--optional" data-pe-chip="shadow"><span class="chips__caption">Тень</span></button>
+        <button type="button" class="chips chips--optional" data-pe-chip="background"><span class="chips__caption">Фон</span></button>
+      </div>
+    </div>
+
+    <!-- Провал по стрелке у размера: шапка Тип=Провал, размер с Min/Max и отступы -->
+    <div class="pe__screen" data-pe-screen="size" hidden>
+      <header class="pe__head">
+        <button type="button" class="back back--size-4xl back--functional-button back--style-default back--icon-primary pe__back" aria-label="Назад"><span class="back__icon"></span></button>
+        <span class="pe__name pe__name--static">Размер</span>
+        <div class="pe__cmds">
+          <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+          <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+          <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+        </div>
+      </header>
+      <div class="pe__body">
+        <div class="pe__card">
+          <div data-pe-editor="size"></div>
+        </div>
+        <div class="pe__card">
+          <div class="pe__title">Отступы</div>
+          <div class="pge-form">
+            <span class="pge-label">Внутренние</span><div data-pe-editor="padding" data-pe-key="padding"></div>
+            <span class="pge-label">Внешние</span><div data-pe-editor="padding" data-pe-key="margin" data-pe-value='{"top":0,"right":0,"bottom":0,"left":0}'></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Блок «Оформление» и варианты шапки -->
+  <section class="pe" id="look" aria-label="Редактор свойств: оформление">
+    <header class="pe__head">
+      <span class="pe__icon" aria-hidden="true">&#xe98e;</span>
+      <button type="button" class="pe__name">Мой заголовок</button>
+      <button type="button" class="pe__mark is-open" aria-label="Вернуть имя">
+        <span class="pe__hint"><span class="pe__hint-icon" aria-hidden="true">&#xe60a;</span><span class="btn btn--link btn--style-default btn--size-m pe__hint-text">Название виджета</span></span>
+      </button>
+      <div class="pe__cmds">
+        <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+        <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+        <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+      </div>
+    </header>
+    <div class="pe__body">
+      <div class="pe__card">
+        <div class="pe__rows">
+          <div class="pe__row pe__row--style">
+            <span class="pe__label pe__label--style">Скругления</span>
+            <div class="pe__row-body" data-pe-editor="radius" data-pe-value='{"tl":8,"tr":8,"br":8,"bl":8}'></div>
+          </div>
+          <div class="pe__row pe__row--style">
+            <span class="pe__label pe__label--style">Границы</span>
+            <div class="pe__row-body" data-pe-editor="border" data-pe-value='{"color":"#000000","top":1,"right":1,"bottom":1,"left":1}'></div>
+          </div>
+          <div class="pe__row pe__row--style">
+            <span class="pe__label pe__label--style">Тень</span>
+            <div class="pe__row-body" data-pe-editor="shadow" data-pe-value='{"color":"#000000","opacity":14,"blur":8}'></div>
+          </div>
+          <div class="pe__row pe__row--style">
+            <span class="pe__label pe__label--style">Фон</span>
+            <div class="pe__row-body" data-pe-editor="background" data-pe-value='{"color":"#a39c97","opacity":100}'></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Режим правки и «Провал» -->
+  <div style="display: grid; gap: 16px; align-content: start">
+    <section class="pe" aria-label="Правка названия">
+      <header class="pe__head">
+        <span class="pe__icon" aria-hidden="true">&#xebb9;</span>
+        <label class="pe__name pe__name--edit"><input class="pe__name-input" value="Мой заголовок" aria-label="Название"></label>
+        <div class="pe__cmds">
+          <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+          <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+          <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+        </div>
+      </header>
+    </section>
+    <section class="pe" aria-label="Пустое название">
+      <header class="pe__head">
+        <span class="pe__icon" aria-hidden="true">&#xebb9;</span>
+        <label class="pe__name pe__name--edit"><input class="pe__name-input" placeholder="Название виджета" aria-label="Название"></label>
+        <div class="pe__cmds">
+          <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+          <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+          <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+        </div>
+      </header>
+    </section>
+    <section class="pe" aria-label="Провал в пункт">
+      <header class="pe__head">
+        <button type="button" class="back back--size-4xl back--functional-button back--style-default back--icon-primary pe__back" aria-label="Назад"><span class="back__icon"></span></button>
+        <button type="button" class="pe__name">Название пункта</button>
+        <div class="pe__cmds">
+          <button type="button" class="btn btn--link btn--style-label btn--icon pe__reset" disabled aria-label="Сбросить настройки"><span class="btn__icon">&#xe629;</span></button>
+          <button type="button" class="btn btn--filled btn--style-success btn--icon btn--size-l pe__done" aria-label="Сохранить и выйти"><span class="btn__icon">&#xe75e;</span></button>
+          <button type="button" class="close-button close-button--link-button pe__close" aria-label="Закрыть"></button>
+        </div>
+      </header>
+    </section>
+  </div>
+
+</div>
+<script>
+  PropertyEditor.mount(document.getElementById('demo'), { actualSize: function (axis) { return axis === 'w' ? 115 : 32; } });
+  PropertyEditor.mount(document.getElementById('look'));
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+/*!
+ * builder-window — окно конструктора: шапка, левый сайдбар, холст, правый сайдбар.
+ * Макета в Figma нет: раскладка взята из EditorWindow проекта saby-components
+ * (SitesEditor/_baseEditorTemplate/PopupTemplate) и с макетом не сверена.
+ * Части окна — компоненты кита: builder-header, left-sidebar, right-sidebar. Окно задаёт только сетку,
+ * фон конструктора и подложку холста; вид и поведение частей — в их компонентах.
+ * Цвета и размеры — токены ui-kit (tokens.css подключается раньше).
+ * https://github.com/MarieSmi/ui-kit/tree/main/components/builder-window
+ *
+ * Устройство: колонка «шапка + тело». Тело — строка: .lsb, .bw__canvas, .rsb. Сайдбары занимают высоту тела,
+ * холст — оставшуюся ширину. Отступ панели сайдбара от холста задают сами сайдбары (слева у своих панелей),
+ * холсту остаётся отступ слева от левого сайдбара.
+ */
+
+.bw {
+  box-sizing: border-box;
+  display: flex; flex-direction: column;
+  height: 100%; min-height: 0; overflow: hidden;
+  background: var(--components-constructor-constructor_background-color);
+  color: var(--text-text-color);
+  font-family: var(--font-font-family-default), sans-serif; /* шрифт Inter подключает проект */
+  font-size: var(--font-font-size-font-size_m); font-weight: var(--font-font-weight-regular);
+}
+
+/* Шапка — builder-header: своего фона у неё нет, лежит на фоне конструктора */
+.bw > .bhd { flex: none; }
+
+/* Тело: левый сайдбар, холст, правый сайдбар */
+.bw__body {
+  display: flex; align-items: stretch;
+  flex: 1 1 auto; min-height: 0;
+}
+.bw__body > .lsb, .bw__body > .rsb { flex: none; min-height: 0; }
+
+/* Холст: белая подложка со скруглением сверху, у нижнего края окна. Прокручивается сам */
+.bw__canvas {
+  position: relative; box-sizing: border-box;
+  isolation: isolate; /* z-index виджетов не выходит за холст: выделенный виджет не встаёт поверх панели «Страницы» */
+  flex: 1 1 auto; min-width: 0;
+  margin-left: var(--offset-offset_s);
+  overflow: auto;
+  scrollbar-width: none; /* полосы прокрутки нет, холст листается колесом и тачпадом */
+  border-radius: var(--border-radius-border-radius_s) var(--border-radius-border-radius_s) 0 0;
+  background: var(--background-background-color);
+}
+.bw__canvas::-webkit-scrollbar { display: none; }
+
+/* Пунктир родителя (.wg--level-2) — только у родителя выделенного виджета. Ховер родителя работает как раньше */
+.bw__canvas .wg--level-2:not(:has(> .wg.is-active)):not(:hover):not(.is-hover) { --wg-bd: transparent; }
+
+/* Страница на холсте: колонка виджетов по центру. Сверху место под плавающий тулбар виджета (40px),
+   по бокам и снизу — под кружки-плюсы (10px), см. components/widget */
+.bw__page {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--offset-offset_2xl);
+  max-width: 960px; /* ширина колонки — нет токена */
+  margin: 0 auto;
+  padding: 48px var(--offset-offset_2xl); /* сверху 48 — под тулбар виджета, нет токена */
+}

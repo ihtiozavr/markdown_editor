@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Меню — UI Kit</title>
+  <link rel="stylesheet" href="../../../tokens.css">
+  <link rel="stylesheet" href="../../../fonts/fonts.css">
+  <link rel="stylesheet" href="../../button/button.css">
+  <link rel="stylesheet" href="../../checkbox/checkbox.css">
+  <link rel="stylesheet" href="../../close-button/close-button.css">
+  <link rel="stylesheet" href="../menu.css">
+  <script src="items.js" defer></script>
+  <style>
+    body {
+      --example-section-gap: calc(var(--offset-offset_l) + var(--offset-offset_xl));
+      margin: var(--offset-offset_2xl);
+      background: var(--background-background-color);
+      color: var(--text-text-color);
+      font-family: var(--font-font-family-default), sans-serif;
+    }
+    .examples { display: grid; gap: var(--example-section-gap); }
+    .example-group, .example-variant { display: grid; gap: var(--offset-offset_l); }
+    .example-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--offset-offset_3xl); }
+    .example-group h2, .example-variant h3 { margin: 0; }
+    .example-group h2 { font-size: var(--font-font-size-font-size_m); font-weight: var(--font-font-weight-bold); }
+    .example-variant h3 { font-size: var(--font-font-size-font-size_s); color: var(--text-label_text-color); font-weight: var(--font-font-weight-regular); }
+    .example-variant { max-inline-size: 100%; }
+    .example-variant > .ui-menu { position: relative; max-inline-size: 100%; }
+    .item-showcase { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--example-section-gap); margin-block-start: var(--example-section-gap); }
+    .item-showcase h2, .item-matrix h3 { margin: 0; }
+    .item-matrix { display: grid; gap: var(--offset-offset_m); }
+    .item-matrix h3 { font-size: var(--font-font-size-font-size_m); }
+    .item-matrix-scroll { overflow-x: auto; }
+    .item-matrix table { inline-size: 100%; min-inline-size: 36rem; max-inline-size: 52rem; table-layout: fixed; border-collapse: collapse; }
+    .item-matrix :is(th, td) { padding: var(--offset-offset_xs) var(--offset-offset_l) var(--offset-offset_xs) 0; text-align: start; vertical-align: middle; }
+    .item-matrix th { color: var(--text-label_text-color); font-size: var(--font-font-size-font-size_s); font-weight: var(--font-font-weight-regular); }
+    .item-matrix thead th { border-block-end: 1px solid var(--border-unaccented_border-color); }
+    .item-matrix thead th:first-child { inline-size: 36%; }
+    .item-matrix thead th:not(:first-child) { padding-inline-start: var(--offset-offset_m); }
+    .item-matrix .ui-menu__item { gap: var(--offset-offset_3xs); white-space: nowrap; }
+    .item-matrix .item-trailing { margin-inline-start: auto; display: inline-flex; align-items: center; }
+    .item-matrix .item-main { display: inline-flex; align-items: center; gap: inherit; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+    .item-matrix .ui-menu__item:is(:focus-within, :active) { background: var(--components-dropdownpopup-item_hover_background-color_menu); }
+    .item-matrix .ui-menu__item:focus-visible { outline-offset: calc(-1 * var(--offset-offset_3xs)); }
+    .item-matrix .item-hover-command { visibility: hidden; }
+    .item-matrix .ui-menu__item:is(:hover, :focus-within, .is-hover) > .item-hover-command { visibility: visible; }
+    .item-matrix :is([data-item-pin], [data-item-commands]) { padding-inline-end: var(--components-popup-menu-offset-right_itemactions); }
+    .item-matrix .item-command.btn {
+      --btn-if: var(--icon-font-family-m_icon_font-family);
+      --btn-is: var(--icon-icon_size-icon-size_m);
+      --btn-h: var(--icon-icon_size-icon-size_m);
+      inline-size: calc(var(--btn-is) + 2 * var(--offset-offset_xs));
+    }
+    .item-matrix [data-item-pin] .item-hover-command {
+      box-sizing: border-box;
+      inline-size: calc(var(--icon-icon_size-icon-size_m) + 2 * var(--offset-offset_xs));
+      padding-inline: var(--offset-offset_xs);
+    }
+    .item-matrix [data-item-pin] .ui-menu__choice-icon { margin: 0; color: var(--icon-unaccented_icon-color); }
+    .item-matrix [data-item-pin][aria-pressed="true"] { font-weight: var(--font-font-weight-bold); }
+    .item-matrix [data-item-pin][aria-pressed="true"] .item-hover-command > :last-child,
+    .item-matrix [data-item-pin][aria-pressed="false"] .item-hover-command > :first-child { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Меню</h1>
+  <div class="examples">
+    <section class="example-group">
+      <h2>Команды</h2>
+      <div class="example-row">
+        <section class="example-variant">
+          <h3>С заголовком</h3>
+          <div class="ui-menu ui-menu--header" aria-labelledby="menu-heading">
+            <div class="ui-menu__header">
+              <span class="ui-menu__title" id="menu-heading">Заголовок</span>
+              <button class="close-button close-button--link-button" type="button" aria-label="Закрыть" data-menu-close></button>
+            </div>
+            <ul class="ui-menu__list">
+              <li><button class="ui-menu__item" type="button">Задача</button></li>
+              <li><button class="ui-menu__item" type="button">Документ</button></li>
+              <li><button class="ui-menu__item" type="button">Скопировать ссылку</button></li>
+            </ul>
+          </div>
+        </section>
+        <section class="example-variant">
+          <h3>С подвалом</h3>
+          <div class="ui-menu" aria-label="Меню с подвалом">
+            <ul class="ui-menu__list">
+              <li><button class="ui-menu__item" type="button">Задача</button></li>
+              <li>
+                <button class="ui-menu__item" type="button">Документ</button>
+                <ul class="ui-menu__list" aria-label="Варианты документа">
+                  <li><button class="ui-menu__item" type="button">Таблица Excel</button></li>
+                  <li><button class="ui-menu__item" type="button">Презентация PowerPoint</button></li>
+                </ul>
+              </li>
+              <li><button class="ui-menu__item" type="button">Скопировать ссылку</button></li>
+            </ul>
+            <div class="ui-menu__footer">
+              <button class="btn btn--link btn--style-link btn--size-m" type="button" data-menu-action>Создать</button>
+            </div>
+            <button class="close-button close-button--external ui-menu__external-close" type="button" aria-label="Закрыть" data-menu-close></button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="example-group">
+      <h2>Выбор</h2>
+      <div class="example-row">
+        <section class="example-variant">
+          <h3>С чекбоксами</h3>
+          <div class="ui-menu ui-menu--header" id="fields-menu" role="group" aria-labelledby="fields-heading">
+            <div class="ui-menu__header">
+              <span class="ui-menu__title" id="fields-heading">Доп. поля</span>
+            </div>
+            <ul class="ui-menu__list">
+              <li><label class="checkbox checkbox--outlined ui-menu__item ui-menu__choice"><input class="checkbox__input" type="checkbox"><span class="checkbox__box" aria-hidden="true"></span><span class="checkbox__caption">Имя</span></label></li>
+              <li><label class="checkbox checkbox--outlined ui-menu__item ui-menu__choice"><input class="checkbox__input" type="checkbox"><span class="checkbox__box" aria-hidden="true"></span><span class="checkbox__caption">Фамилия</span></label></li>
+              <li><label class="checkbox checkbox--outlined ui-menu__item ui-menu__choice"><input class="checkbox__input" type="checkbox"><span class="checkbox__box" aria-hidden="true"></span><span class="checkbox__caption">Дата рождения</span></label></li>
+            </ul>
+            <div class="ui-menu__external-close ui-menu__external-actions">
+              <button class="btn btn--filled btn--style-success btn--size-l btn--icon ui-menu__save" type="button" aria-label="Сохранить выбор" hidden><span class="btn__icon" aria-hidden="true">&#xe75e;</span></button>
+              <button class="close-button close-button--external" type="button" aria-label="Закрыть" data-menu-close></button>
+            </div>
+          </div>
+        </section>
+        <section class="example-variant">
+          <h3>С радиокнопками</h3>
+          <div class="ui-menu" role="group" aria-label="Одиночный выбор">
+            <ul class="ui-menu__list">
+              <li><label class="ui-menu__item ui-menu__choice"><input class="ui-menu__radio" type="radio" name="heading" checked><span class="ui-menu__radio-marker" aria-hidden="true"></span><span class="ui-menu__choice-text">Заголовок 1</span></label></li>
+              <li><label class="ui-menu__item ui-menu__choice"><input class="ui-menu__radio" type="radio" name="heading"><span class="ui-menu__radio-marker" aria-hidden="true"></span><span class="ui-menu__choice-text">Заголовок 2</span></label></li>
+              <li><label class="ui-menu__item ui-menu__choice"><input class="ui-menu__radio" type="radio" name="heading"><span class="ui-menu__radio-marker" aria-hidden="true"></span><span class="ui-menu__choice-text">Заголовок 3</span></label></li>
+            </ul>
+            <button class="close-button close-button--external ui-menu__external-close" type="button" aria-label="Закрыть" data-menu-close></button>
+          </div>
+        </section>
+        <section class="example-variant">
+          <h3>С радиокнопками и иконками</h3>
+          <div class="ui-menu" role="group" aria-label="Одиночный выбор с иконками">
+            <ul class="ui-menu__list">
+              <li><label class="ui-menu__item ui-menu__choice ui-menu__choice--icon"><input class="ui-menu__radio" type="radio" name="heading-icons" checked><span class="ui-menu__choice-icon" aria-hidden="true">&#xebd3;</span><span class="ui-menu__choice-text">Заголовок 1</span><span class="ui-menu__radio-marker" aria-hidden="true"></span></label></li>
+              <li><label class="ui-menu__item ui-menu__choice ui-menu__choice--icon"><input class="ui-menu__radio" type="radio" name="heading-icons"><span class="ui-menu__choice-icon" aria-hidden="true">&#xebd4;</span><span class="ui-menu__choice-text">Заголовок 2</span><span class="ui-menu__radio-marker" aria-hidden="true"></span></label></li>
+              <li><label class="ui-menu__item ui-menu__choice ui-menu__choice--icon"><input class="ui-menu__radio" type="radio" name="heading-icons"><span class="ui-menu__choice-icon" aria-hidden="true">&#xebd5;</span><span class="ui-menu__choice-text">Заголовок 3</span><span class="ui-menu__radio-marker" aria-hidden="true"></span></label></li>
+            </ul>
+            <button class="close-button close-button--external ui-menu__external-close" type="button" aria-label="Закрыть" data-menu-close></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+  <div class="item-showcase" id="item-showcase">
+    <h2>Варианты пунктов</h2>
+  </div>
+  <script>
+    const fieldsMenu = document.querySelector('#fields-menu');
+    const fields = [...fieldsMenu.querySelectorAll('input[type="checkbox"]')];
+    const save = fieldsMenu.querySelector('.ui-menu__save');
+    let saved = fields.map((field) => field.checked);
+    fieldsMenu.addEventListener('change', () => {
+      save.hidden = fields.every((field, index) => field.checked === saved[index]);
+    });
+    save.addEventListener('click', () => {
+      saved = fields.map((field) => field.checked);
+      save.hidden = true;
+    });
+    for (const action of document.querySelectorAll('button.ui-menu__item, [data-menu-action]')) {
+      action.addEventListener('click', () => {
+        action.closest('.ui-menu').hidden = true;
+      });
+    }
+  </script>
+</body>
+</html>

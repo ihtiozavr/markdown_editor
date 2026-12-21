@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>builder-window — пример</title>
+  <link rel="stylesheet" href="../../../tokens.css">
+  <link rel="stylesheet" href="../../../fonts/fonts.css">
+  <link rel="stylesheet" href="../../button/button.css">
+  <link rel="stylesheet" href="../../tumbler/tumbler.css">
+  <link rel="stylesheet" href="../../close-button/close-button.css">
+  <link rel="stylesheet" href="../../builder-header/builder-header.css">
+  <link rel="stylesheet" href="../../property-editor/property-editor.css"> <!-- окно настройки страницы -->
+  <link rel="stylesheet" href="../../input/input.css">
+  <link rel="stylesheet" href="../../switch/switch.css">
+  <link rel="stylesheet" href="../../chips/chips.css">
+  <link rel="stylesheet" href="../../left-sidebar/left-sidebar.css">
+  <link rel="stylesheet" href="../../right-sidebar/right-sidebar.css">
+  <link rel="stylesheet" href="../../master-list/master-list.css"> <!-- магазин: дерево категорий -->
+  <link rel="stylesheet" href="../../scroll-shadow/scroll-shadow.css">
+  <link rel="stylesheet" href="../../shop/shop.css">
+  <link rel="stylesheet" href="../../toolbar/toolbar.css">
+  <link rel="stylesheet" href="../../widget/widget.css">
+  <link rel="stylesheet" href="../builder-window.css">
+  <style>
+    html, body { height: 100%; }
+    body { margin: 0; }
+    /* Сайт на холсте — виджеты saby-components (packages/frame/_prototype: widgetRegistry.tsx, widgetRegistry.css):
+       Логотип, Навигация, Заголовок, Текст, Изображение, Кнопка, Разделитель, Каталог с карточками товара, Контакты.
+       Это содержимое примера, не компонент кита. Значения из widgetRegistry.css переведены в токены кита */
+    .site-widget { box-sizing: border-box; min-width: 0; color: var(--text-text-color); }
+    .site-widget h1, .site-widget h2, .site-widget h3, .site-widget p { margin: 0; }
+    .site-widget a { color: inherit; }
+    .site-stack-row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--offset-offset_2xl); } /* Горизонтальный стек */
+    .site-widget-logo { padding: var(--offset-offset_m) 0; font-size: var(--font-font-size-font-size_5xl); }
+    .site-widget-logo a { text-decoration: none; }
+    .site-widget-navigation { display: flex; flex-direction: row; align-items: center; gap: var(--offset-offset_2xl); padding: var(--offset-offset_m) 0; }
+    .site-widget-navigation a { padding: var(--offset-offset_2xs) 0; text-decoration: none; }
+    .site-widget-navigation a[aria-current=page] { color: var(--text-link_text-color); font-weight: var(--font-font-weight-bold); box-shadow: 0 2px currentColor; } /* акцент сайта в saby #1676d2 — ссылка кита; подчёркивание 2px — нет токена */
+    .site-widget-heading h1 { font-size: var(--font-font-size-font-size_7xl); line-height: 1.25; font-weight: var(--font-font-weight-bold); } /* h1 saby: 32 / 40 */
+    .site-widget-text p { line-height: 1.5; }
+    .site-widget-image img { display: block; width: 100%; height: 280px; object-fit: cover; } /* высота картинки — нет токена */
+    .site-widget-button { align-self: flex-start; }
+    .site-widget-divider { height: 2px; background: var(--border-unaccented_border-color); } /* толщина 2px — нет токена */
+    .site-widget-catalog { padding: var(--offset-offset_2xl) 0; }
+    .site-widget-catalog h2 { margin-bottom: var(--offset-offset_xl); font-size: var(--font-font-size-font-size_6xl); font-weight: var(--font-font-weight-bold); }
+    .site-widget-catalog__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--offset-offset_xl); } /* в saby 3 колонки; 180 — нет токена */
+    .site-widget-product { overflow: hidden; border: 1px solid var(--border-unaccented_border-color); border-radius: var(--border-radius-border-radius_s); background: var(--background-background-color); } /* 1px — нет токена */
+    .site-widget-product > img { display: block; width: 100%; height: 180px; object-fit: cover; } /* 180 — нет токена */
+    .site-widget-product__body { display: flex; flex-direction: column; gap: var(--offset-offset_m); padding: var(--offset-offset_l); }
+    .site-widget-product h3 { font-size: var(--font-font-size-font-size_3xl); }
+    .site-widget-product p { color: var(--text-unaccented_text-color); }
+    .site-widget-contacts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--offset-offset_st); padding: var(--offset-offset_l); }
+    .site-widget-contacts h3 { font-size: var(--font-font-size-font-size_4xl); }
+    .shop [data-group][hidden] { display: none; } /* группа виджетов, скрытая выбором в дереве */
+    .ph { display: block; width: 100%; object-fit: cover; } /* превью виджета в магазине */
+  </style>
+</head>
+<body>
+  <div class="bw" id="window">
+    <header id="header" aria-label="Шапка конструктора"></header>
+
+    <div class="bw__body">
+      <!-- Левый сайдбар не размечен: каркас .lsb строит BuilderWindow.mount -->
+
+      <main class="bw__canvas" aria-label="Холст">
+        <!-- Сайт из виджетов saby-components; иллюстрации — img/ -->
+        <div class="bw__page" id="page">
+          <div class="wg wg--level-2 site-stack-row" data-bw-layer="Горизонтальный стек">
+            <div class="wg" data-bw-layer="Логотип"><div class="wg__content site-widget site-widget-logo"><a href="#"><strong>Лавка «Уют»</strong></a></div></div>
+            <div class="wg" data-bw-layer="Навигация"><nav class="wg__content site-widget site-widget-navigation" aria-label="Навигация"><a href="#" aria-current="page">Главная</a><a href="#">Каталог</a><a href="#">О нас</a><a href="#">Контакты</a></nav></div>
+          </div>
+
+          <div class="wg" data-bw-layer="Заголовок"><div class="wg__content site-widget site-widget-heading"><h1>Вещи ручной работы для дома</h1></div></div>
+          <div class="wg" data-bw-layer="Текст"><div class="wg__content site-widget site-widget-text"><p>Керамика, текстиль и свет от небольших мастерских. Доставим по городу за день, по России — за неделю.</p></div></div>
+
+          <div class="wg is-active" data-bw-layer="Изображение">
+            <div class="wg__content site-widget site-widget-image"><img src="img/hero.svg" alt="Гостиная с керамикой и лампой"></div>
+          </div>
+          <div class="wg site-widget-button" data-bw-layer="Кнопка"><div class="wg__content"><button type="button" class="btn btn--filled btn--style-primary btn--size-xl">Перейти в каталог</button></div></div>
+
+          <div class="wg" data-bw-layer="Разделитель"><div class="wg__content site-widget site-widget-divider"></div></div>
+
+          <div class="wg" data-bw-layer="Каталог">
+            <section class="wg__content site-widget site-widget-catalog">
+              <h2>Каталог</h2>
+              <div class="site-widget-catalog__items">
+                  <article class="site-widget site-widget-product"><img src="img/mug.svg" alt="Керамическая кружка"><div class="site-widget-product__body"><h3>Керамическая кружка</h3><p>Ручная работа, 300 мл</p><strong>1 290 ₽</strong></div></article>
+                  <article class="site-widget site-widget-product"><img src="img/bag.svg" alt="Льняная сумка"><div class="site-widget-product__body"><h3>Льняная сумка</h3><p>Натуральный лён</p><strong>1 890 ₽</strong></div></article>
+                  <article class="site-widget site-widget-product"><img src="img/lamp.svg" alt="Настольная лампа"><div class="site-widget-product__body"><h3>Настольная лампа</h3><p>Тёплый свет для дома</p><strong>3 490 ₽</strong></div></article>
+              </div>
+            </section>
+          </div>
+
+          <div class="wg" data-bw-layer="Контакты">
+            <div class="wg__content site-widget site-widget-contacts">
+              <h3>Контакты</h3><a href="tel:+74951234567">+7 (495) 123-45-67</a><a href="mailto:hello@example.ru">hello@example.ru</a><p>Москва, ул. Примерная, 10</p><p>Пн–Пт, 9:00–18:00</p>
+            </div>
+          </div>
+
+          <div class="wg" data-bw-layer="Пустая ячейка">
+            <div class="wg__content wg__empty">
+              <div class="wg__actions">
+                <button type="button" class="wg__action wg__action--cols" aria-label="Колонки"><span class="wg__action-caption" aria-hidden="true">Колонки</span></button>
+                <button type="button" class="wg__action wg__action--widget" aria-label="Виджет"><span class="wg__action-caption" aria-hidden="true">Виджет</span></button>
+                <button type="button" class="wg__action wg__action--rows" aria-label="Строки"><span class="wg__action-caption" aria-hidden="true">Строки</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="rsb" id="panels" aria-label="Правый сайдбар">
+        <div class="rsb__panels">
+          <section class="rsb__panel rsb__panel--bare is-open" data-rsb-panel="shop">
+            <section class="shop" aria-label="Магазин виджетов">
+              <div class="shop__head">
+                <header class="rsb__head">
+                  <div class="rsb__title">
+                    <h3 class="rsb__name">Виджеты</h3>
+                    <button type="button" class="shop__expand" title="Категории" aria-label="Категории"></button>
+                  </div>
+                  <div class="rsb__tools">
+                    <button type="button" class="shop__filter" title="Фильтр" aria-label="Фильтр"></button>
+                    <label class="rsb__search"><input class="rsb__search-input" type="search" placeholder="Найти" aria-label="Найти"></label>
+                  </div>
+                </header>
+              </div>
+        
+              <div class="shop__body">
+                <nav class="shop__master" aria-label="Категории">
+                  <ul class="ml ml--nav">
+                    <li class="ml__item is-selected" data-shop-category="all">
+                      <span class="ml__caption">Все</span>
+                      <span class="ml__counter"><span class="ml__count ml__count--secondary">10</span></span>
+                    </li>
+                    <li class="ml__item" data-shop-category="layout">
+                      <span class="ml__caption">Компоновочные</span>
+                      <span class="ml__counter"><span class="ml__count ml__count--secondary">4</span></span>
+                    </li>
+                    <li class="ml__item" data-shop-category="base">
+                      <span class="ml__caption">Базовые</span>
+                      <span class="ml__counter"><span class="ml__count ml__count--secondary">4</span></span>
+                    </li>
+                    <li class="ml__item" data-shop-category="special">
+                      <span class="ml__caption">Особые возможности</span>
+                      <span class="ml__counter"><span class="ml__count ml__count--secondary">2</span></span>
+                    </li>
+                  </ul>
+                </nav>
+        
+                <div class="shop__list">
+                  <div class="shop__grid shop__grid--small" data-group="layout">
+                    <button type="button" class="shop__widget shop__widget--small" data-shop-widget="cell" title="Ячейка"><span class="shop__widget-icon" aria-hidden="true">&#xe6d3;</span><span class="shop__widget-name">Ячейка</span></button>
+                    <button type="button" class="shop__widget shop__widget--small" data-shop-widget="columns-2" title="2 колонки"><span class="shop__widget-icon" aria-hidden="true">&#xeac3;</span><span class="shop__widget-name">2 колонки</span></button>
+                    <button type="button" class="shop__widget shop__widget--small" data-shop-widget="columns-3" title="3 колонки"><span class="shop__widget-icon" aria-hidden="true">&#xeaee;</span><span class="shop__widget-name">3 колонки</span></button>
+                    <button type="button" class="shop__widget shop__widget--small" data-shop-widget="grid" title="Сетка"><span class="shop__widget-icon" aria-hidden="true">&#xea80;</span><span class="shop__widget-name">Сетка</span></button>
+                  </div>
+        
+                  <div class="shop__grid shop__grid--medium" data-group="base">
+                    <button type="button" class="shop__widget shop__widget--medium" data-shop-widget="text"><span class="shop__widget-icon" aria-hidden="true">&#xeac9;</span><span class="shop__widget-name">Текст</span></button>
+                    <button type="button" class="shop__widget shop__widget--medium" data-shop-widget="heading"><span class="shop__widget-icon" aria-hidden="true">&#xebd3;</span><span class="shop__widget-name">Заголовок</span></button>
+                    <button type="button" class="shop__widget shop__widget--medium" data-shop-widget="image"><span class="shop__widget-icon" aria-hidden="true">&#xe9a3;</span><span class="shop__widget-name">Изображение</span></button>
+                    <button type="button" class="shop__widget shop__widget--medium" data-shop-widget="video"><span class="shop__widget-icon" aria-hidden="true">&#xe929;</span><span class="shop__widget-name">Видео</span></button>
+                  </div>
+        
+                  <section class="shop__section" data-group="special">
+                    <h4 class="shop__section-title">Особые возможности</h4>
+                    <div class="shop__cards">
+                      <div class="shop__widget shop__widget--big" role="button" tabindex="0" data-shop-widget="easy">
+                        <span class="shop__widget-text">
+                          <span class="shop__widget-name">Как просто</span>
+                          <span class="shop__widget-desc">Виджет позволит вам получить быстрый доступ к следующему функционалу (в соответствии с вашими правами)</span>
+                        </span>
+                        <span class="shop__preview"><img class="ph" src="../../widget/example/content.png" alt="" style="height: 111px"><span class="shop__plus" aria-hidden="true"></span></span>
+                      </div>
+                      <div class="shop__widget shop__widget--big" role="button" tabindex="0" data-shop-widget="contacts">
+                        <span class="shop__widget-text">
+                          <span class="shop__widget-name">Мои контакты</span>
+                          <span class="shop__widget-desc">Закрепите контакты для быстрого доступа, звоните и пишите коллегам в один клик</span>
+                        </span>
+                        <span class="shop__preview"><img class="ph" src="../../widget/example/content.png" alt="" style="height: 208px"><span class="shop__plus" aria-hidden="true"></span></span>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </section>
+          </section>
+          <section class="rsb__panel" data-rsb-panel="data">
+            <header class="rsb__head">
+              <div class="rsb__title"><h3 class="rsb__name">Данные</h3></div>
+              <div class="rsb__tools"><label class="rsb__search"><input class="rsb__search-input" type="search" placeholder="Найти" aria-label="Найти"></label></div>
+            </header>
+            <div class="rsb__content" role="tree">
+              <div class="rsb__field rsb__field--object" role="treeitem" aria-expanded="true">
+                <span class="rsb__row-name">Аккаунт</span><button type="button" class="rsb__arrow" aria-label="Свернуть или развернуть"></button>
+                <span class="rsb__type">Аккаунт</span>
+              </div>
+              <div class="rsb__field rsb__row--level-2" role="treeitem"><span class="rsb__row-name">Номер лицевого счета</span><span class="rsb__type">Число</span></div>
+              <div class="rsb__field rsb__row--level-2" role="treeitem"><span class="rsb__row-name">Название аккаунта</span><span class="rsb__type">Строка</span></div>
+              <div class="rsb__field rsb__field--object" role="treeitem" aria-expanded="false">
+                <span class="rsb__row-name">Пользователь</span><button type="button" class="rsb__arrow" aria-label="Свернуть или развернуть"></button>
+                <span class="rsb__type">Пользователь</span>
+              </div>
+              <div class="rsb__field rsb__row--level-2" role="treeitem"><span class="rsb__row-name">Имя</span><span class="rsb__type">Строка</span></div>
+            </div>
+          </section>
+          <section class="rsb__panel" data-rsb-panel="layers">
+            <header class="rsb__head"><div class="rsb__title"><h3 class="rsb__name">Слои</h3></div></header>
+            <div class="rsb__content" role="tree"></div>
+          </section>
+        </div>
+        <div class="rsb__bar">
+          <div class="rsb__items">
+            <button type="button" class="rsb__item rsb__item--shop" data-rsb-tab="shop" title="Магазин" aria-label="Магазин"><span class="rsb__icon" aria-hidden="true">&#xeadd;</span></button>
+            <button type="button" class="rsb__item" data-rsb-tab="data" title="Данные" aria-label="Данные"><span class="rsb__icon" aria-hidden="true">&#xebbc;</span></button>
+            <button type="button" class="rsb__item" data-rsb-tab="layers" title="Слои" aria-label="Слои"><span class="rsb__icon" aria-hidden="true">&#xebf9;</span></button>
+          </div>
+          <div class="rsb__dock"><button type="button" class="btn btn--filled btn--style-pale btn--size-xl btn--icon" aria-label="Развернуть панель"><span class="btn__icon" aria-hidden="true">&#xebfa;</span></button></div>
+          <div class="rsb__informers"><button type="button" class="rsb__help" aria-label="Помощь">?</button></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../builder-header/builder-header.js"></script>
+  <script src="../../left-sidebar/left-sidebar.js"></script>
+  <script src="../../right-sidebar/right-sidebar.js"></script>
+  <script src="../../scroll-shadow/scroll-shadow.js"></script>
+  <script src="../../shop/shop.js"></script>
+  <script src="../builder-window.js"></script>
+  <script>
+    const win = BuilderWindow.mount(document.getElementById('window'), {
+      header: { title: 'Лавка «Уют»', onClose() { console.log('закрыть'); } },
+      pages: {
+        pages: [{ id: 1, name: 'Главная', home: true }, { id: 2, name: 'Каталог' }, { id: 3, name: 'О нас' }, { id: 4, name: 'Контакты' }],
+        active: 1,
+        onSelect(page) { console.log('страница:', page.name); }
+      },
+      panels: { onTab(key) { console.log('вкладка:', key); } },
+      // Виджет из магазина встаёт на холст перед пустым виджетом и выделяется — логика прототипа
+      shop: {
+        onCategory(key) { // группа виджетов в дереве: показать только её
+          document.querySelectorAll('.shop [data-group]').forEach((g) => { g.hidden = key !== 'all' && g.dataset.group !== key; });
+        },
+        onAdd(key, item) {
+          const name = item.querySelector('.shop__widget-name').textContent;
+          const w = document.createElement('div');
+          w.className = 'wg';
+          w.dataset.bwLayer = name;
+          const picture = 'img/hero.svg';
+          w.innerHTML = {
+            heading: '<div class="wg__content site-widget site-widget-heading"><h1>Заголовок</h1></div>',
+            image: '<div class="wg__content site-widget site-widget-image"><img src="' + picture + '" alt="Изображение"></div>',
+          }[key] || '<div class="wg__content site-widget site-widget-text"><p>' + name + ': новый виджет из магазина.</p></div>';
+          const empty = win.canvas.querySelector('.wg__empty');
+          empty ? empty.parentNode.before(w) : win.canvas.querySelector('.bw__page').append(w);
+          win.select(w);
+          w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      },
+      onSelect(widget) { console.log('виджет:', widget ? widget.textContent.trim().slice(0, 30) : 'нет'); }
+    });
+  </script>
+</body>
+</html>

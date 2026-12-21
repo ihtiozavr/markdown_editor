@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>button — пример</title>
+  <link rel="stylesheet" href="../../../tokens.css">
+  <link rel="stylesheet" href="../../../fonts/fonts.css">
+  <link rel="stylesheet" href="../button.css">
+  <style>
+    body { margin: 0; padding: 24px; font-family: "Inter", sans-serif; font-size: 14px;
+      background: var(--background-background-color); color: var(--text-text-color); }
+    .bar { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; color: var(--text-label_text-color); }
+    h2 { margin: 32px 0 8px; font-size: 18px; font-weight: 600; }
+    table { border-collapse: collapse; }
+    th { padding: 4px 16px 4px 0; font-weight: 400; text-align: left; color: var(--text-label_text-color); white-space: nowrap; }
+    td { padding: 6px 20px 6px 0; }
+    td > .btn + .btn { margin-left: 12px; }
+    /* фон под translucent: в макете кнопка стоит на картинке */
+    .on-image { background: linear-gradient(135deg, #2a9fd6, #5fd3c6); } /* нет токена: демонстрационный фон */
+    .on-image th { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <label>Тема <select id="theme">
+      <option value="">Default Light</option>
+      <option>default-dark</option><option>large-light</option><option>dark-v3</option><option>large-dark</option>
+      <option>pink</option><option>dark-v2</option><option>blackblue</option><option>gray</option>
+    </select></label>
+    <label>Размер токенов <select id="uisize">
+      <option value="">default</option><option>mobile</option>
+    </select></label>
+    <label>inlineHeight <select id="size">
+      <option selected>m</option><option>l</option><option>xl</option><option>5xl</option>
+    </select></label>
+  </div>
+  <div id="out"></div>
+
+  <script>
+    const VIEWS = [
+      ['filled', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default', 'unaccented', 'pale', 'brand']],
+      ['outlined', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default']],
+      ['same-outlined', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default', 'brand']],
+      ['same', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'unaccented']],
+      ['ghost', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default', 'unaccented', 'link', 'label']],
+      ['link', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default', 'unaccented', 'link', 'label', 'brand']],
+      ['square', ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'default']],
+      ['translucent', ['dark', 'light']],
+    ];
+    const STATES = [['покой', ''], ['hover', 'is-hover'], ['press', 'is-active'], ['readOnly', 'is-readonly']];
+
+    function render() {
+      const size = document.getElementById('size').value;
+      const ICON = '<span class="btn__icon">&#xe9e2;</span>'; // глиф иконки из макета, шрифт из fonts/fonts.css
+      const btn = (view, style, state, icon) =>
+        `<button class="btn btn--${view} btn--style-${style} btn--size-${size}${icon ? ' btn--icon' : ''} ${state}">${icon ? ICON : ICON + 'Кнопка'}</button>`;
+      document.getElementById('out').innerHTML = VIEWS.map(([view, styles]) => `
+        <h2>.btn--${view}</h2>
+        <table class="${view === 'translucent' ? 'on-image' : ''}">
+          <tr><th></th>${STATES.map(([t]) => `<th>${t}</th>`).join('')}</tr>
+          ${styles.map(style => `<tr><th>${style}</th>${STATES.map(([, s]) =>
+            `<td>${btn(view, style, s, false)}${btn(view, style, s, true)}</td>`).join('')}</tr>`).join('')}
+          ${view === 'link' ? `<tr><th>underline</th>${STATES.map(([, s]) =>
+            `<td>${btn(view, 'link', s + ' btn--underline', false)}</td>`).join('')}</tr>` : ''}
+        </table>`).join('');
+    }
+    for (const id of ['theme', 'uisize']) document.getElementById(id).onchange = e => {
+      const attr = id === 'theme' ? 'data-ui-theme' : 'data-ui-size';
+      if (e.target.value) document.documentElement.setAttribute(attr, e.target.value);
+      else document.documentElement.removeAttribute(attr);
+    };
+    document.getElementById('size').onchange = render;
+    render();
+  </script>
+</body>
+</html>
