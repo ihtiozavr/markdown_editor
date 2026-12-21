@@ -322,7 +322,7 @@ function revisionDate(){
 }
 function startEditing(){
  draft=localStorage.getItem(key+':draft')??saved
- display('rich')
+ display('md')
  return false
 }
 function saveDraft(){
@@ -432,8 +432,8 @@ function display(next){
  const center=$('.bhd__center')
  center.innerHTML='<div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление документа"></div>'
  const views=edit
-   ? [['rich','БТР','eab9'],['md','Markdown','ea88']]
-   : [['view-rich','Предпросмотр','eab9'],['view','Markdown','ea88']]
+   ? [['md','Markdown','ea88'],['rich','БТР','eab9']]
+   : [['view','Markdown','ea88'],['view-rich','Предпросмотр','eab9']]
  for(const [id,title,icon] of views){
    const b=button(center.firstChild,title,icon,()=>{
      if(mode===id)return
