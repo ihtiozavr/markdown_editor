@@ -1,4 +1,4 @@
-const tools=$('#tools'), popup=$('#popup'), floating=$('#floating'),shop=$('#shop')
+const tools=$('#tools'), popup=$('#popup'), floating=$('#floating')
 const textToolbar = $('#text-toolbar'), quickInsert = $('#quick-insert')
 const widgetHandle = $('#widget-handle'), imageTools = $('#image-tools')
 const cellPlaceholder = $('#cell-placeholder')
@@ -102,7 +102,7 @@ function positionPopup(){
      closePopup()
      return
    }
-   const right=Math.min(bounds.right,shop.hidden?innerWidth:shop.getBoundingClientRect().left)
+   const right=Math.min(bounds.right,innerWidth)
    const height=popup.offsetHeight
    const before=link.left-width-10
    const after=link.right+10
@@ -417,7 +417,6 @@ function display(next){
  mode=next
  if(!edit){past=[];future=[]}
  closePopup()
- setShop(false)
  document.body.classList.toggle('edit',edit)
  header.update({mode:edit?'edit':'read',revision:{image:'imgUserImage.png',date:revisionDate(),editing:true}})
  document.body.classList.toggle('rich-mode', rich)
@@ -436,12 +435,6 @@ function display(next){
    button(side,'Скачать','e628',download)
    button(side,'Доступ','e654',()=>notice('Файл доступен только на этом устройстве'))
    button(side,'Изменения','e9c3',versions)
- }
- if(rich){
-   const add = button(side,'Виджеты','eadd',()=>setShop(shop.hidden))
-   add.className = 'add'
-   add.setAttribute('aria-controls', shop.id)
-   add.setAttribute('aria-expanded', 'false')
  }
  const more = button(side,'Открыть меню','e9d9',e=>menu(e.currentTarget))
  more.setAttribute('aria-expanded','false')
@@ -518,14 +511,13 @@ function deselect(){
 }
 function positionToolbar(bar, rect){
  const box = scrollbox.getBoundingClientRect()
- const right = Math.min(box.right, shop.hidden ? box.right : shop.getBoundingClientRect().left)
- bar.hidden = rect.bottom <= box.top || rect.top >= box.bottom || rect.left >= right
+ bar.hidden = rect.bottom <= box.top || rect.top >= box.bottom || rect.left >= box.right
  if(bar.hidden)return
  const gap = bar === textToolbar ? 10 : 9
  const x = bar === textToolbar ? rect.left - bar.offsetWidth / 2 : rect.left
  const above = rect.top-bar.offsetHeight-gap
  const below = Math.min(rect.bottom+gap,box.bottom-bar.offsetHeight-4)
- bar.style.left=Math.max(box.left+4,Math.min(x,right-bar.offsetWidth-4))+'px'
+ bar.style.left=Math.max(box.left+4,Math.min(x,box.right-bar.offsetWidth-4))+'px'
  bar.style.top=Math.max(box.top+4,above>=box.top+4?above:below)+'px'
 }
 function position(){
@@ -557,7 +549,7 @@ function positionWidgetHover(){
  const cursorQuote=range?.collapsed&&cursorElement()?.closest('blockquote:not(.info)')
  if(popupAnchor!==widgetHandle)handleWidget=hoveredWidget||cursorQuote||null
  const bounds=scrollbox.getBoundingClientRect()
- const right=shop.hidden?bounds.right:Math.min(bounds.right,shop.getBoundingClientRect().left)
+ const right=bounds.right
  const visibleRect=element=>{
    if(mode!=='rich'||!textToolbar.hidden||!article.contains(element))return null
    const rect=element.getBoundingClientRect()
@@ -741,7 +733,7 @@ document.addEventListener('pointerdown',e=>{
    const trigger=popup.querySelector('.link-opening-trigger[aria-expanded=true]')
    if(trigger)trigger.click()
  }
- if(!e.target.closest('#floating,#popup,#tools,#shop,#text-toolbar,#quick-insert,#widget-handle,#image-tools')&&
+ if(!e.target.closest('#floating,#popup,#tools,#text-toolbar,#quick-insert,#widget-handle,#image-tools')&&
     !(popupAnchor===selected&&selected?.contains(e.target))){
    deselect()
    if(!article.contains(e.target)){
@@ -750,7 +742,6 @@ document.addEventListener('pointerdown',e=>{
    }
  }
  if(!popupAnchor?.contains(e.target)&&!popup.contains(e.target))closePopup()
- if(!shop.hidden&&!shop.contains(e.target)&&!e.target.closest('.add,.toolbar-menu-trigger'))setShop(false)
 })
 popup.onclick=e=>{
  const item=e.target.closest('button:not(.submenu-trigger,[aria-disabled=true])')
@@ -1019,8 +1010,7 @@ function updateEditingTools(){
  const bounds=scrollbox.getBoundingClientRect()
  if(enabled&&range.collapsed&&line&&line!==article&&!line.closest('table')&&isEmptyBlock(line)){
    const box=line.getBoundingClientRect()
-   const right=shop.hidden?bounds.right:shop.getBoundingClientRect().left
-   quickInsert.hidden=box.top<bounds.top||box.bottom>bounds.bottom||box.right>right
+   quickInsert.hidden=box.top<bounds.top||box.bottom>bounds.bottom||box.right>bounds.right
    if(!quickInsert.hidden){
      quickInsert.style.left=Math.max(box.left+12,box.right-quickInsert.offsetWidth)+'px'
      quickInsert.style.top=(box.top+box.height/2-quickInsert.offsetHeight/2)+'px'
@@ -1041,21 +1031,6 @@ function syncSelection(){
  position()
 }
 document.addEventListener('selectionchange',syncSelection)
-const shopGrid = shop.querySelector('.shop__grid')
-const shopSearch = shop.querySelector('input')
-shopSearch.oninput = () => {
- const query = shopSearch.value.trim().toLocaleLowerCase('ru')
- for (const item of shopGrid.children) item.hidden = !item.title.toLocaleLowerCase('ru').includes(query)
-}
-function setShop(open){
- shop.hidden = !open
- document.querySelector('.add')?.setAttribute('aria-expanded', String(open))
- if (!open && shopSearch.value) {
-   shopSearch.value = ''
-   shopSearch.oninput()
- }
- position()
-}
 const widgetItems = new Map()
 const listCommands = {
  'Маркированный список':['bullet','insertUnorderedList'],
@@ -1605,7 +1580,6 @@ function insertSampleWidget(title){
  const example=renderToken(token)
  const inline=inlineSelector&&example.querySelector(inlineSelector)
  closePopup()
- setShop(false)
  deselect()
  if(inline){
    insertInline(inline)
@@ -1616,11 +1590,10 @@ function insertSampleWidget(title){
 }
 
 function widgetCommand(title,anchor){
- if(popup.contains(anchor)||shop.contains(anchor)){
+ if(popup.contains(anchor)){
    anchor=tools.querySelector('[aria-label="'+title+'"]')
    if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
  }
- setShop(false)
  if(listCommands[title])applyList(title)
  else if(title==='Гиперссылка'||title==='Изображение')showAssetEditor(anchor,title==='Гиперссылка'?'a':'img')
  else if(title==='Эмодзи'||title==='Инлайн-иконка')showEmoji(anchor,null,title==='Инлайн-иконка')
@@ -1635,18 +1608,10 @@ for(const [title,icon] of Object.entries(icons)){
    const item=button(tools,title,icon,insert)
    if(listCommands[title])item.dataset.list=listCommands[title][0]
  }
- const item=button(shopGrid,title,icon,e=>widgetCommand(title,e.currentTarget))
- item.className='shop__widget shop__widget--medium'
- item.firstChild.className='shop__widget-icon'
- const label=document.createElement('span')
- label.className='shop__widget-name'
- label.textContent=title
- item.append(label)
 }
 for(const title of ['Маркированный список','Нумерованный список','Изображение','Таблица']){
  button(quickInsert,title,icons[title],e=>widgetCommand(title,e.currentTarget))
 }
-button(quickInsert,'Другие виджеты','eadd',()=>setShop(shop.hidden))
 const voiceTools = ['Голосовой ввод','voice', unavailableCommand]
 const aiTools = ['Saby AI','ai', unavailableCommand]
 button(tools,...voiceTools).classList.add('group-divider')
@@ -1655,7 +1620,6 @@ for (const label of ['Жирный','Маркированный список']) 
  tools.querySelector('[aria-label="' + label + '"]').classList.add('group-divider')
 }
 const toolbarMenuTrigger = button(tools, 'Меню тулбара', 'eab4', () => {
- setShop(false)
  if (!openPopup(toolbarMenuTrigger, 'toolbar-menu')) return
  const list = document.createElement('div')
  list.className = 'file-menu-list'
@@ -1738,7 +1702,7 @@ document.onkeydown=e=>{
      return
    }
    if(!popup.hidden&&popup.contains(document.activeElement))restore()
-   deselect();closePopup();setShop(false)
+   deselect();closePopup();position()
    textToolbar.hidden=true;quickInsert.hidden=true
    if (outlinePanel.contains(document.activeElement)) outlinePanel.focus()
    outlinePanel.setAttribute('data-dismissed', '')
