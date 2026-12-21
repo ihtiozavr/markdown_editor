@@ -926,7 +926,7 @@ for(const [title,cmd,icon] of [['Жирный','bold','e6c3'],['Курсив','i
  formattingItems.push([title,icon,action,cmd])
 }
 addSelectionToolbarSeparator()
-floatingButton(textToolbar,'Ссылка',icons['Гиперссылка'],e=>showAssetEditor(e.currentTarget,'a'))
+floatingButton(textToolbar,'Ссылка',icons['Гиперссылка'],()=>insertSampleWidget('Гиперссылка'))
 function isEmptyBlock(element){
  return !element.textContent.trim()&&!element.querySelector('img,hr,input,.emoji,table,pre')
 }
@@ -1500,12 +1500,91 @@ function showEmoji(anchor,existing=null,iconsOnly=false){
  positionPopup()
  search.focus({preventScroll:true})
 }
-function widgetCommand(title,anchor){
- const fromShop=shop.contains(anchor)
- if(popup.contains(anchor)||fromShop){
-   anchor=tools.querySelector('[aria-label="'+title+'"]')
-   if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
+const sampleWidgets={
+ 'Маркированный список':['list',/^\*/],
+ 'Нумерованный список':['list',/^3\./,true],
+ 'Чек-лист':['list',/^- \[x\]/,true],
+ 'Гиперссылка':['paragraph',/Material Design/,false,'a'],
+ 'Изображение':['paragraph',/^!\[/],
+ 'Таблица':['table'],
+ 'Эмодзи':['paragraph',/✅/,true,'.emoji'],
+ 'Блок кода':['code',null,true],
+ 'Инфоблок':['blockquote',/^> \[!NOTE\]/],
+ 'Цитата':['blockquote',/^> \*\*/],
+ 'Инлайн-иконка':['heading',/📌/,false,'.emoji']
+}
+const sampleWidgetTokens=marked.lexer(samples.design_system)
+const releaseWidgetTokens=marked.lexer(samples['Пример Markdown'])
+
+function splitAtCaret(element){
+ const after=range.cloneRange()
+ after.setEnd(element,element.childNodes.length)
+ const tail=element.cloneNode(false)
+ tail.append(after.extractContents())
+ return tail
+}
+
+function insertSampleBlock(node){
+ if(range.startContainer===article){
+   article.insertBefore(node,article.childNodes[range.startOffset]??null)
+ }else{
+   const block=currentBlock()
+   if(block.matches('table,pre')){
+     block.after(node)
+   }else{
+     const withinListItem=range.startContainer!==block
+     const tail=splitAtCaret(block)
+     if(tail.matches('ol'))tail.start=block.start+block.children.length-Number(withinListItem)
+     block.after(node)
+     if(!isEmptyBlock(tail))node.after(tail)
+     if(isEmptyBlock(block))block.remove()
+   }
  }
+ if(!node.nextElementSibling?.matches('p,h1,h2,h3,h4,h5'))node.after(blankParagraph())
+ placeCaret(node.nextElementSibling)
+}
+
+function insertSampleWidget(title){
+ const caret=restore().cloneRange()
+ caret.collapse(true)
+ const [type,match,release,inlineSelector]=sampleWidgets[title]
+ const element=editorElement(caret.startContainer)
+ if(!canFormat(caret)&&!(type==='code'&&element.closest('pre')))return
+ if(inlineSelector&&element.closest('code,.info-marker'))return
+ selectRange(caret)
+ const token=(release?releaseWidgetTokens:sampleWidgetTokens)
+   .find(token=>token.type===type&&(!match||match.test(token.raw)))
+ const example=renderToken(token)
+ const inline=inlineSelector&&example.querySelector(inlineSelector)
+ closePopup()
+ setShop(false)
+ deselect()
+ if(inline){
+   const link=inline.matches('a')&&cursorElement()?.closest('a')
+   if(link){
+     const tail=splitAtCaret(link)
+     link.after(inline)
+     if(!isEmptyBlock(tail))inline.after(tail)
+     if(isEmptyBlock(link))link.remove()
+     const after=document.createRange()
+     after.setStartAfter(inline)
+     after.collapse(true)
+     selectRange(after)
+   }else insertInline(inline)
+ }else{
+   if(example.matches('pre')){
+     example.dataset.lineNumbers=''
+     updateLineNumbers(example)
+   }
+   insertSampleBlock(example)
+ }
+ syncSelection()
+ record()
+}
+
+function insertShopWidget(title){
+ let anchor=tools.querySelector('[aria-label="'+title+'"]')
+ if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
  setShop(false)
  if(listCommands[title])applyList(title)
  else if(title==='Гиперссылка'||title==='Изображение')showAssetEditor(anchor,title==='Гиперссылка'?'a':'img')
@@ -1513,13 +1592,13 @@ function widgetCommand(title,anchor){
  else applyBlockWidget(title)
 }
 for(const [title,icon] of Object.entries(icons)){
- const insert=e=>widgetCommand(title,e.currentTarget)
+ const insert=()=>insertSampleWidget(title)
  widgetItems.set(title,[title,icon,insert])
  if(title!=='Инлайн-иконка'){
    const item=button(tools,title,icon,insert)
    if(listCommands[title])item.dataset.list=listCommands[title][0]
  }
- const item=button(shopGrid,title,icon,insert)
+ const item=button(shopGrid,title,icon,()=>insertShopWidget(title))
  item.className='shop__widget shop__widget--medium'
  item.firstChild.className='shop__widget-icon'
  const label=document.createElement('span')
@@ -1528,7 +1607,7 @@ for(const [title,icon] of Object.entries(icons)){
  item.append(label)
 }
 for(const title of ['Маркированный список','Нумерованный список','Изображение','Таблица']){
- button(quickInsert,title,icons[title],e=>widgetCommand(title,e.currentTarget))
+ button(quickInsert,title,icons[title],()=>insertSampleWidget(title))
 }
 button(quickInsert,'Другие виджеты','eadd',()=>setShop(shop.hidden))
 const voiceTools = ['Голосовой ввод','voice', unavailableCommand]

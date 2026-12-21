@@ -89,6 +89,26 @@ function markInfoBlock(block, type){
  block.prepend(marker)
 }
 
+function renderToken(token,raw=token.raw){
+ let node=document.createElement('div')
+ node.innerHTML=DOMPurify.sanitize(marked.parser([token]),{ALLOWED_TAGS:['p','h1','h2','h3','h4','h5','b','strong','em','i','s','del','code','pre','blockquote','ul','ol','li','input','table','thead','tbody','th','tr','td','img','a','hr','br'],ALLOWED_ATTR:['href','src','title','target','alt','class','start','align','type','checked','disabled']}).trim()
+ if(node.childElementCount===1)node=node.firstElementChild
+ if(node.matches('pre')&&token.type==='code')node.firstElementChild.textContent=token.text
+ if(node.matches('blockquote')&&/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/.test(raw)){
+   const first=node.querySelector('p')
+   const match=first?.firstChild?.textContent.match(/^\[!(\w+)\][ \t]*(?:\n|$)/)
+   if(match){
+     first.firstChild.textContent=first.firstChild.textContent.slice(match[0].length)
+     if(!first.textContent.trim()&&!first.querySelector('img'))first.remove()
+     if(!node.firstElementChild)node.append(blankParagraph())
+     markInfoBlock(node,match[1])
+   }
+ }
+ prepareWidgets(node)
+ if(node.matches(atomicWidgets))node.contentEditable='false'
+ return node
+}
+
 function renderRich(md){
  article.replaceChildren()
  originals.clear()
@@ -122,19 +142,7 @@ function renderRich(md){
      node.className='raw'
      node.textContent=raw
    }else{
-     node.innerHTML=DOMPurify.sanitize(marked.parser([token]),{ALLOWED_TAGS:['p','h1','h2','h3','h4','h5','b','strong','em','i','s','del','code','pre','blockquote','ul','ol','li','input','table','thead','tbody','th','tr','td','img','a','hr','br'],ALLOWED_ATTR:['href','src','title','target','alt','class','start','align','type','checked','disabled']}).trim()
-     if(node.childElementCount===1)node=node.firstElementChild
-     if(node.matches('pre')&&token.type==='code')node.firstElementChild.textContent=token.text
-     if(node.matches('blockquote')&&/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/.test(raw)){
-       const first=node.querySelector('p')
-       const match=first?.firstChild?.textContent.match(/^\[!(\w+)\][ \t]*(?:\n|$)/)
-       if(match){
-         first.firstChild.textContent=first.firstChild.textContent.slice(match[0].length)
-         if(!first.textContent.trim()&&!first.querySelector('img'))first.remove()
-         if(!node.firstElementChild)node.append(blankParagraph())
-         markInfoBlock(node,match[1])
-       }
-     }
+     node=renderToken(token,raw)
      if(atDocumentStart&&node.matches('h1')){
        const title=document.createElement('input')
        title.type='text'
@@ -144,9 +152,6 @@ function renderRich(md){
        title.placeholder='Название документа'
        title.value=node.textContent
        node=title
-     }else{
-       prepareWidgets(node)
-       if(node.matches(atomicWidgets))node.contentEditable='false'
      }
    }
    if(raw!==yaml&&token.type!=='def')atDocumentStart=false
