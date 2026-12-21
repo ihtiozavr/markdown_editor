@@ -926,7 +926,7 @@ for(const [title,cmd,icon] of [['Жирный','bold','e6c3'],['Курсив','i
  formattingItems.push([title,icon,action,cmd])
 }
 addSelectionToolbarSeparator()
-floatingButton(textToolbar,'Ссылка',icons['Гиперссылка'],()=>insertSampleWidget('Гиперссылка'))
+floatingButton(textToolbar,'Ссылка',icons['Гиперссылка'],e=>showAssetEditor(e.currentTarget,'a'))
 function isEmptyBlock(element){
  return !element.textContent.trim()&&!element.querySelector('img,hr,input,.emoji,table,pre')
 }
@@ -1501,17 +1501,11 @@ function showEmoji(anchor,existing=null,iconsOnly=false){
  search.focus({preventScroll:true})
 }
 const sampleWidgets={
- 'Маркированный список':['list',/^\*/],
- 'Нумерованный список':['list',/^3\./,true],
- 'Чек-лист':['list',/^- \[x\]/,true],
- 'Гиперссылка':['paragraph',/Material Design/,false,'a'],
  'Изображение':['paragraph',/^!\[/],
  'Таблица':['table'],
  'Эмодзи':['paragraph',/✅/,true,'.emoji'],
- 'Блок кода':['code',null,true],
  'Инфоблок':['blockquote',/^> \[!NOTE\]/],
- 'Цитата':['blockquote',/^> \*\*/],
- 'Инлайн-иконка':['heading',/📌/,false,'.emoji']
+ 'Цитата':['blockquote',/^> \*\*/]
 }
 const sampleWidgetTokens=marked.lexer(samples.design_system)
 const releaseWidgetTokens=marked.lexer(samples['Пример Markdown'])
@@ -1535,13 +1529,28 @@ function insertSampleBlock(node){
      const withinListItem=range.startContainer!==block
      const tail=splitAtCaret(block)
      if(tail.matches('ol'))tail.start=block.start+block.children.length-Number(withinListItem)
+     if(block.matches('blockquote.info')){
+       block.querySelector(':scope > .info-marker')?.remove()
+       tail.querySelector(':scope > .info-marker')?.remove()
+     }
      block.after(node)
-     if(!isEmptyBlock(tail))node.after(tail)
+     if(!isEmptyBlock(tail)){
+       if(tail.matches('blockquote.info'))markInfoBlock(tail,tail.dataset.infoType)
+       node.after(tail)
+     }
      if(isEmptyBlock(block))block.remove()
+     else if(block.matches('blockquote.info'))markInfoBlock(block,block.dataset.infoType)
    }
  }
- if(!node.nextElementSibling?.matches('p,h1,h2,h3,h4,h5'))node.after(blankParagraph())
- placeCaret(node.nextElementSibling)
+ if(node.matches('blockquote:not(.info)')){
+   placeCaret(node.querySelector('p'))
+ }else{
+   if(!node.nextElementSibling?.matches('p,h1,h2,h3,h4,h5'))node.after(blankParagraph())
+   placeCaret(node.nextElementSibling)
+ }
+ node.scrollIntoView({block:'nearest',inline:'nearest'})
+ const image=node.querySelector('img')
+ if(image)widget(image)
 }
 
 function insertSampleWidget(title){
@@ -1549,8 +1558,7 @@ function insertSampleWidget(title){
  caret.collapse(true)
  const [type,match,release,inlineSelector]=sampleWidgets[title]
  const element=editorElement(caret.startContainer)
- if(!canFormat(caret)&&!(type==='code'&&element.closest('pre')))return
- if(inlineSelector&&element.closest('code,.info-marker'))return
+ if(!canFormat(caret)||element.closest('.info-marker')||inlineSelector&&element.closest('code'))return
  selectRange(caret)
  const token=(release?releaseWidgetTokens:sampleWidgetTokens)
    .find(token=>token.type===type&&(!match||match.test(token.raw)))
@@ -1560,31 +1568,18 @@ function insertSampleWidget(title){
  setShop(false)
  deselect()
  if(inline){
-   const link=inline.matches('a')&&cursorElement()?.closest('a')
-   if(link){
-     const tail=splitAtCaret(link)
-     link.after(inline)
-     if(!isEmptyBlock(tail))inline.after(tail)
-     if(isEmptyBlock(link))link.remove()
-     const after=document.createRange()
-     after.setStartAfter(inline)
-     after.collapse(true)
-     selectRange(after)
-   }else insertInline(inline)
- }else{
-   if(example.matches('pre')){
-     example.dataset.lineNumbers=''
-     updateLineNumbers(example)
-   }
-   insertSampleBlock(example)
- }
+   insertInline(inline)
+   inline.scrollIntoView({block:'nearest',inline:'nearest'})
+ }else insertSampleBlock(example)
  syncSelection()
  record()
 }
 
-function insertShopWidget(title){
- let anchor=tools.querySelector('[aria-label="'+title+'"]')
- if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
+function widgetCommand(title,anchor){
+ if(popup.contains(anchor)||shop.contains(anchor)){
+   anchor=tools.querySelector('[aria-label="'+title+'"]')
+   if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
+ }
  setShop(false)
  if(listCommands[title])applyList(title)
  else if(title==='Гиперссылка'||title==='Изображение')showAssetEditor(anchor,title==='Гиперссылка'?'a':'img')
@@ -1592,13 +1587,15 @@ function insertShopWidget(title){
  else applyBlockWidget(title)
 }
 for(const [title,icon] of Object.entries(icons)){
- const insert=()=>insertSampleWidget(title)
+ const insert=Object.hasOwn(sampleWidgets,title)
+   ? ()=>insertSampleWidget(title)
+   : e=>widgetCommand(title,e.currentTarget)
  widgetItems.set(title,[title,icon,insert])
  if(title!=='Инлайн-иконка'){
    const item=button(tools,title,icon,insert)
    if(listCommands[title])item.dataset.list=listCommands[title][0]
  }
- const item=button(shopGrid,title,icon,()=>insertShopWidget(title))
+ const item=button(shopGrid,title,icon,e=>widgetCommand(title,e.currentTarget))
  item.className='shop__widget shop__widget--medium'
  item.firstChild.className='shop__widget-icon'
  const label=document.createElement('span')
@@ -1607,7 +1604,7 @@ for(const [title,icon] of Object.entries(icons)){
  item.append(label)
 }
 for(const title of ['Маркированный список','Нумерованный список','Изображение','Таблица']){
- button(quickInsert,title,icons[title],()=>insertSampleWidget(title))
+ button(quickInsert,title,icons[title],e=>widgetCommand(title,e.currentTarget))
 }
 button(quickInsert,'Другие виджеты','eadd',()=>setShop(shop.hidden))
 const voiceTools = ['Голосовой ввод','voice', unavailableCommand]
