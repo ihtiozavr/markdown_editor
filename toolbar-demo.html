@@ -2046,7 +2046,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
 
 
-  .mode-grey .style-dd{position:relative;left:-12px}
+  .mode-grey .style-dd:not(.current-style){position:relative;left:-12px}
 
 
   .panel{flex:0 0 var(--sidebar-width);width:var(--sidebar-width);height:852px;margin-top:-1px;border-radius:12px;overflow:hidden;position:relative;align-self:flex-start}
@@ -2142,30 +2142,38 @@ html&gt;body{padding:0}&lt;/style&gt;
     color:var(--text-text-color);font:inherit;text-align:start;white-space:nowrap;cursor:pointer;
   }
   .current-style-menu .ui-menu__item:hover{background:var(--background-hover_background-color)}
-  .current-top .current-style-menu{
+  .preview-style-menu{
     top:calc(100% - 1px);width:240px;padding:12px 8px;gap:8px;
   }
-  .current-top .current-style-menu .ui-menu__item{
+  .preview-style-menu .ui-menu__item{
     height:var(--preview-height);padding:0 9px;
     border:1px solid var(--extra-separator_color);
     font:var(--preview-font);
   }
-  .current-top .current-style-menu .ui-menu__item:is(:hover,[aria-pressed=&quot;true&quot;]){background:var(--background-unaccented_background-color)}
-  .current-top .current-style-menu [data-style-icon=&quot;caption&quot;]{justify-content:center;color:var(--text-unaccented_text-color)}
+  .preview-style-menu .ui-menu__item:is(:hover,[aria-pressed=&quot;true&quot;]){background:var(--background-unaccented_background-color)}
+  .preview-style-menu [data-style-icon=&quot;caption&quot;]{justify-content:center;color:var(--text-unaccented_text-color)}
   .current-floating .current-style[aria-expanded=&quot;true&quot;]{background:var(--tool-selected)}
-  .current-floating .current-style-menu{
+  .current-floating .preview-style-menu{
+    left:0;max-height:var(--available-menu-height,none);overflow:auto;
+  }
+  .current-floating .current-style-menu:not(.preview-style-menu){
     width:232px;padding:9px 8px;max-height:var(--available-menu-height,none);
     overflow:auto;
   }
   .current-floating .current-style-menu.opens-up{top:auto;bottom:100%}
-  .current-floating .current-style-menu .ui-menu__item{height:38px;min-height:38px;padding:0 14px 0 8px;gap:4px;font-size:16px}
-  .current-floating .current-style-menu svg{flex:none;color:var(--icon-secondary_icon-color)}
-  .current-floating .current-style-menu [aria-pressed=&quot;true&quot;]::after{
+  .current-floating .current-style-menu:not(.preview-style-menu) .ui-menu__item{height:38px;min-height:38px;padding:0 14px 0 8px;gap:4px;font-size:16px}
+  .current-floating .current-style-menu:not(.preview-style-menu) svg{flex:none;color:var(--icon-secondary_icon-color)}
+  .current-floating .current-style-menu:not(.preview-style-menu) [aria-pressed=&quot;true&quot;]::after{
     content:&quot;&quot;;width:6px;height:6px;border-radius:50%;
     margin-inline-start:auto;background:var(--extra-marker_color);
   }
-  .mode-current #currentHeading{font:var(--current-heading-font,var(--document-heading-1-font))}
-  .mode-current #currentSelection{background:var(--background-info_active_background-color)}
+  .win:is(.mode-current,.preview-selection) #currentHeading{font:var(--current-heading-font,var(--document-heading-1-font))}
+  .win:is(.mode-current,.preview-selection) #currentSelection{background:var(--background-info_active_background-color)}
+  .preview-selection .tb-strip:has(.current-style[aria-expanded=&quot;true&quot;]){position:relative;z-index:2;overflow:visible}
+  .preview-selection .style-dd{background:transparent;font-family:inherit}
+  .mode-grey:not([data-layout]) .ftb:not(.with-backing) &gt; .style-control{left:-12px}
+  .icon-style-control .preview-style-menu{left:0}
+  .preview-selection .ib.current-style svg{color:inherit;transform:none}
   .ib.round{border-radius:100px}
 
 
@@ -2848,16 +2856,21 @@ const currentTool = ([icon, label, size = 24], extra = &#x27;&#x27;) =&gt;
   `&lt;button type=&quot;button&quot; class=&quot;ib${extra}&quot; aria-label=&quot;${label}&quot; data-tip=&quot;${label}&quot;${icon === &#x27;B&#x27; ? &#x27; aria-pressed=&quot;true&quot;&#x27; : &#x27;&#x27;}&gt;${ic(icon, size)}&lt;/button&gt;`;
 const currentGroup = tools =&gt; `&lt;div class=&quot;grp&quot;&gt;${tools}&lt;/div&gt;`;
 const currentSeparator = &#x27;&lt;span class=&quot;sep&quot; aria-hidden=&quot;true&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&#x27;;
-const currentStyleControl = floating =&gt; {
+const currentStyleControl = (floating, triggerClass = &#x27;current-style&#x27;, icon = &#x27;&#x27;) =&gt; {
   const menuId = floating ? &#x27;floatingStyleMenu&#x27; : &#x27;topStyleMenu&#x27;;
+  const previewMenu = !floating || showPreviewSelection();
+  const style = st[activeTextStyle()];
   const options = currentTextStyles.map(([label, icon, font, previewHeight], index) =&gt; {
-    const preview = floating ? &#x27;&#x27; : ` style=&quot;--preview-font:${font};--preview-height:${previewHeight}px&quot;`;
+    const preview = previewMenu ? ` style=&quot;--preview-font:${font};--preview-height:${previewHeight}px&quot;` : &#x27;&#x27;;
     const caption = label === &#x27;Подпись к рисунку&#x27; ? &#x27; data-style-icon=&quot;caption&quot;&#x27; : &#x27;&#x27;;
-    return `&lt;button type=&quot;button&quot; class=&quot;ui-menu__item&quot; data-text-style=&quot;${index}&quot; aria-pressed=&quot;${st.textStyle === index}&quot;${caption}${preview}&gt;${floating ? ic(icon) : &#x27;&#x27;}${label}&lt;/button&gt;`;
+    return `&lt;button type=&quot;button&quot; class=&quot;ui-menu__item&quot; data-text-style=&quot;${index}&quot; aria-pressed=&quot;${style === index}&quot;${caption}${preview}&gt;${previewMenu ? &#x27;&#x27; : ic(icon)}${label}&lt;/button&gt;`;
   }).join(&#x27;&#x27;);
-  return `&lt;div class=&quot;style-control&quot;&gt;
-    &lt;button class=&quot;current-style&quot; type=&quot;button&quot; aria-expanded=&quot;false&quot; aria-controls=&quot;${menuId}&quot;&gt;&lt;span&gt;${currentTextStyles[st.textStyle][0]}&lt;/span&gt;${ic(&#x27;chevDown&#x27;,16)}&lt;/button&gt;
-    &lt;div class=&quot;current-style-menu hidden&quot; id=&quot;${menuId}&quot; role=&quot;group&quot; aria-label=&quot;Стиль текста&quot;&gt;${options}&lt;/div&gt;
+  const label = icon ? &#x27; aria-label=&quot;Стиль текста&quot; data-tip=&quot;Стиль текста&quot;&#x27; : &#x27;&#x27;;
+  const content = icon ? ic(icon) : `&lt;span&gt;${currentTextStyles[style][0]}&lt;/span&gt;${ic(&#x27;chevDown&#x27;,16)}`;
+  return `&lt;div class=&quot;style-control${icon ? &#x27; icon-style-control&#x27; : &#x27;&#x27;}&quot;&gt;
+    &lt;button class=&quot;${triggerClass}&quot; type=&quot;button&quot;${label} aria-expanded=&quot;false&quot; aria-controls=&quot;${menuId}&quot;&gt;${content}&lt;/button&gt;
+    ${triggerClass.includes(&#x27;style-dd&#x27;) ? `&lt;button class=&quot;ib current-style cut aa-b&quot; type=&quot;button&quot; aria-label=&quot;Стиль текста&quot; data-tip=&quot;Стиль текста&quot; aria-expanded=&quot;false&quot; aria-controls=&quot;${menuId}&quot;&gt;${ic(&#x27;T&#x27;)}&lt;/button&gt;` : &#x27;&#x27;}
+    &lt;div class=&quot;current-style-menu${previewMenu ? &#x27; preview-style-menu&#x27; : &#x27;&#x27;} hidden&quot; id=&quot;${menuId}&quot; role=&quot;group&quot; aria-label=&quot;Стиль текста&quot;&gt;${options}&lt;/div&gt;
   &lt;/div&gt;`;
 };
 
@@ -2898,7 +2911,9 @@ function positionCurrentFloatingToolbar() {
 function fullToolbar(withCollapse, backing = false){
   const divider = (adaptive = false) =&gt; `&lt;div class=&quot;sep${adaptive ? &#x27; t-x&#x27; : &#x27;&#x27;}&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;`;
   const group = (content, adaptive = false) =&gt; `&lt;div class=&quot;grp${adaptive ? &#x27; t-x&#x27; : &#x27;&#x27;}&quot;&gt;${content}&lt;/div&gt;`;
-  const style = `&lt;div class=&quot;style-dd&quot;&gt;&lt;span&gt;Заголовок 1&lt;/span&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot;&gt;${ICONS.chevDown}&lt;/svg&gt;&lt;/div&gt;${btn(&#x27;T&#x27;,&#x27;Стиль текста&#x27;,&#x27;cut aa-b&#x27;)}`;
+  const style = showPreviewSelection()
+    ? currentStyleControl(false, &#x27;current-style style-dd&#x27;)
+    : `&lt;div class=&quot;style-dd&quot;&gt;&lt;span&gt;Заголовок 1&lt;/span&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot;&gt;${ICONS.chevDown}&lt;/svg&gt;&lt;/div&gt;${btn(&#x27;T&#x27;,&#x27;Стиль текста&#x27;,&#x27;cut aa-b&#x27;)}`;
   const text = btn(&#x27;B&#x27;,&#x27;Жирный&#x27;,&#x27;tog&#x27;) + btn(&#x27;I&#x27;,&#x27;Курсив&#x27;,&#x27;tog&#x27;) + btn(&#x27;U&#x27;,&#x27;Подчёркнутый&#x27;,&#x27;tog&#x27;) + btn(&#x27;S&#x27;,&#x27;Зачёркнутый&#x27;,&#x27;tog&#x27;);
   const color = btn(&#x27;color&#x27;,&#x27;Цвет текста&#x27;,&#x27;&#x27;,32) + btn(&#x27;marker&#x27;,&#x27;Выделение цветом&#x27;,&#x27;&#x27;,32);
   const align = btn(&#x27;align&#x27;,&#x27;Выравнивание и настройка стиля&#x27;,backing ? &#x27;&#x27; : &#x27;t-x&#x27;,32);
@@ -2920,7 +2935,7 @@ function headerToolbar(color, plain = false){
   const tips = {ul:&#x27;Маркированный список&#x27;,ol:&#x27;Нумерованный список&#x27;,check:&#x27;Чек-лист&#x27;,link:&#x27;Ссылка&#x27;,cols:&#x27;Колонки&#x27;,table:&#x27;Таблица&#x27;,emoji:&#x27;Эмодзи&#x27;,info:&#x27;Инфоблок&#x27;,more:&#x27;Ещё&#x27;};
   const tone = color === &#x27;grey&#x27; ? &#x27; softgrey&#x27; : color === &#x27;none&#x27; ? &#x27; softwhite&#x27; : &#x27;&#x27;;
   return `&lt;div class=&quot;htb round soft${tone}${plain ? &#x27; plain&#x27; : &#x27;&#x27;}&quot;&gt;
-      &lt;div class=&quot;part&quot;&gt;${btn(&#x27;Aa&#x27;,&#x27;Стиль текста&#x27;)}${btn(&#x27;T&#x27;,&#x27;Форматирование&#x27;)}&lt;/div&gt;
+      &lt;div class=&quot;part&quot;&gt;${showPreviewSelection() ? currentStyleControl(false, &#x27;ib current-style&#x27;, &#x27;Aa&#x27;) : btn(&#x27;Aa&#x27;,&#x27;Стиль текста&#x27;)}${btn(&#x27;T&#x27;,&#x27;Форматирование&#x27;)}&lt;/div&gt;
       &lt;div class=&quot;part&quot;&gt;${mid.map(k=&gt;btn(k,tips[k])).join(&#x27;&#x27;)}&lt;/div&gt;
       &lt;div class=&quot;part&quot;&gt;${btn(&#x27;ai&#x27;,&#x27;Нейросеть&#x27;)}${btn(&#x27;mic&#x27;,&#x27;Диктовка&#x27;)}&lt;/div&gt;
       ${toolbarToggle()}
@@ -2944,10 +2959,14 @@ scope.getElementById(&#x27;railR&#x27;).innerHTML = `
 scope.getElementById(&#x27;toc&#x27;).innerHTML = [20,20,20,16,16,16,20,20,20,16,12,16].map(w=&gt;`&lt;i style=&quot;width:${w}px&quot;&gt;&lt;/i&gt;`).join(&#x27;&#x27;);
 
 /* ---------- Состояние ---------- */
-const st = { layout:&#x27;current&#x27;, reading:null, mode:&#x27;current&#x27;, textStyle:0, color:&#x27;grey&#x27;, backing:false, collapse:{ current:false, header:true, nobg:false }, pinned:false, tocPinned:false, widPinned:false };
+const st = { layout:&#x27;current&#x27;, reading:null, mode:&#x27;current&#x27;, textStyle:0, previewTextStyle:0, color:&#x27;grey&#x27;, backing:false, collapse:{ current:false, header:true, nobg:false }, pinned:false, tocPinned:false, widPinned:false };
 
 const $ = id =&gt; scope.getElementById(id);
 const canSwitchDocumentMode = () =&gt; st.layout === &#x27;current&#x27; &amp;&amp; (!st.reading || st.reading === &#x27;current&#x27;);
+const showPreviewSelection = () =&gt; st.reading
+  ? st.reading !== &#x27;current&#x27;
+  : st.layout !== &#x27;current&#x27; || st.mode !== &#x27;current&#x27;;
+const activeTextStyle = () =&gt; showPreviewSelection() ? &#x27;previewTextStyle&#x27; : &#x27;textStyle&#x27;;
 
 function render(){
   const win=$(&#x27;win&#x27;), strip=$(&#x27;strip&#x27;), sheetTb=$(&#x27;sheetTb&#x27;), scroll=$(&#x27;scroll&#x27;);
@@ -3011,7 +3030,10 @@ function render(){
   win.classList.toggle(&#x27;is-scrolled&#x27;, scrolled);
 
   const floating = $(&#x27;currentFloating&#x27;);
-  const showFloating = win.classList.contains(&#x27;mode-current&#x27;);
+  const previewSelection = showPreviewSelection();
+  win.classList.toggle(&#x27;preview-selection&#x27;, previewSelection);
+  $(&#x27;currentHeading&#x27;).style.setProperty(&#x27;--current-heading-font&#x27;, currentTextStyles[st[activeTextStyle()]][2]);
+  const showFloating = previewSelection || win.classList.contains(&#x27;mode-current&#x27;);
   floating.classList.toggle(&#x27;hidden&#x27;, !showFloating);
   floating.innerHTML = showFloating ? currentFloatingToolbar() : &#x27;&#x27;;
   if (showFloating) positionCurrentFloatingToolbar();
@@ -3156,15 +3178,18 @@ $(&#x27;hdr&#x27;).addEventListener(&#x27;click&#x27;, e =&gt; {
 scope.addEventListener(&#x27;click&#x27;, event =&gt; {
   const trigger = event.target.closest(&#x27;.current-style&#x27;);
   const option = event.target.closest(&#x27;[data-text-style]&#x27;);
+  const previousTrigger = option &amp;&amp; scope.querySelector(&#x27;.current-style[aria-expanded=&quot;true&quot;]&#x27;);
   for (const button of scope.querySelectorAll(&#x27;.current-style&#x27;)) {
     const open = button === trigger &amp;&amp; button.getAttribute(&#x27;aria-expanded&#x27;) === &#x27;false&#x27;;
     button.setAttribute(&#x27;aria-expanded&#x27;, open);
-    const menu = $(button.getAttribute(&#x27;aria-controls&#x27;));
+  }
+  for (const menu of scope.querySelectorAll(&#x27;.current-style-menu&#x27;)) {
+    const open = trigger?.getAttribute(&#x27;aria-controls&#x27;) === menu.id &amp;&amp; trigger.getAttribute(&#x27;aria-expanded&#x27;) === &#x27;true&#x27;;
     menu.classList.toggle(&#x27;hidden&#x27;, !open);
     if (open &amp;&amp; menu.id === &#x27;floatingStyleMenu&#x27;) {
       const scroll = $(&#x27;scroll&#x27;);
       const viewport = scroll.getBoundingClientRect();
-      const bounds = button.getBoundingClientRect();
+      const bounds = trigger.getBoundingClientRect();
       const scale = viewport.height / scroll.offsetHeight;
       const above = (bounds.top - viewport.top) / scale;
       const below = (viewport.bottom - bounds.bottom) / scale;
@@ -3174,14 +3199,15 @@ scope.addEventListener(&#x27;click&#x27;, event =&gt; {
     }
   }
   if (!option) return;
-  st.textStyle = Number(option.dataset.textStyle);
-  const [label, , font] = currentTextStyles[st.textStyle];
+  const style = Number(option.dataset.textStyle);
+  st[activeTextStyle()] = style;
+  const [label, , font] = currentTextStyles[style];
   $(&#x27;currentHeading&#x27;).style.setProperty(&#x27;--current-heading-font&#x27;, font);
-  for (const button of scope.querySelectorAll(&#x27;.current-style&#x27;)) button.firstElementChild.textContent = label;
+  for (const labelElement of scope.querySelectorAll(&#x27;.current-style &gt; span&#x27;)) labelElement.textContent = label;
   for (const choice of scope.querySelectorAll(&#x27;[data-text-style]&#x27;)) {
-    choice.setAttribute(&#x27;aria-pressed&#x27;, Number(choice.dataset.textStyle) === st.textStyle);
+    choice.setAttribute(&#x27;aria-pressed&#x27;, Number(choice.dataset.textStyle) === style);
   }
-  option.closest(&#x27;.style-control&#x27;).querySelector(&#x27;.current-style&#x27;).focus({preventScroll:true});
+  previousTrigger?.focus({preventScroll:true});
   positionCurrentFloatingToolbar();
 });
 scope.addEventListener(&#x27;keydown&#x27;, event =&gt; {
