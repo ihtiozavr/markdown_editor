@@ -2318,6 +2318,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   .htb.round .part{display:flex;align-items:center;gap:var(--toolbar-cloud-inset);padding:var(--toolbar-cloud-inset);background:var(--info-bg);border-radius:28px}
 
   .htb.round .ib{width:32px;height:32px;border-radius:16px}
+  .htb:not([data-current]) .ib.current-style{color:var(--ico)}
   .htb.round .act{border-radius:28px;padding:0}
   .htb.round.soft .part{border-radius:14px}
   .htb.round.soft .ib{border-radius:12px}
@@ -2935,7 +2936,7 @@ function headerToolbar(color, plain = false){
   const mid = [&#x27;ul&#x27;,&#x27;ol&#x27;,&#x27;check&#x27;,&#x27;link&#x27;,&#x27;cols&#x27;,&#x27;table&#x27;,&#x27;emoji&#x27;,&#x27;info&#x27;,&#x27;more&#x27;];
   const tips = {ul:&#x27;Маркированный список&#x27;,ol:&#x27;Нумерованный список&#x27;,check:&#x27;Чек-лист&#x27;,link:&#x27;Ссылка&#x27;,cols:&#x27;Колонки&#x27;,table:&#x27;Таблица&#x27;,emoji:&#x27;Эмодзи&#x27;,info:&#x27;Инфоблок&#x27;,more:&#x27;Ещё&#x27;};
   const tone = color === &#x27;grey&#x27; ? &#x27; softgrey&#x27; : color === &#x27;none&#x27; ? &#x27; softwhite&#x27; : &#x27;&#x27;;
-  return `&lt;div class=&quot;htb round soft${tone}${plain ? &#x27; plain&#x27; : &#x27;&#x27;}&quot;&gt;
+  return `&lt;div class=&quot;htb round soft${tone}${plain ? &#x27; plain&#x27; : &#x27;&#x27;}&quot;${st.mode === &#x27;current&#x27; ? &#x27; data-current&#x27; : &#x27;&#x27;}&gt;
       &lt;div class=&quot;part&quot;&gt;${showPreviewSelection() ? currentStyleControl(false, &#x27;ib current-style&#x27;, &#x27;Aa&#x27;) : btn(&#x27;Aa&#x27;,&#x27;Стиль текста&#x27;)}${btn(&#x27;T&#x27;,&#x27;Форматирование&#x27;)}&lt;/div&gt;
       &lt;div class=&quot;part&quot;&gt;${mid.map(k=&gt;btn(k,tips[k])).join(&#x27;&#x27;)}&lt;/div&gt;
       &lt;div class=&quot;part&quot;&gt;${btn(&#x27;ai&#x27;,&#x27;Нейросеть&#x27;)}${btn(&#x27;mic&#x27;,&#x27;Диктовка&#x27;)}&lt;/div&gt;
