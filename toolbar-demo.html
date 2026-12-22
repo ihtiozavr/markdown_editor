@@ -1903,6 +1903,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   --icon-primary_icon-color: #f47843;
   --icon-secondary_icon-color: #656c87;
   --icon-label_icon-color: #8991a9;
+  --border-border-color: #eaeaea;
   --border-unaccented_border-color: #d2d6da;
   --background-background-color: #ffffff;
   --background-contrast_background-color: #f3f5f7;
@@ -2090,6 +2091,13 @@ html&gt;body{padding:0}&lt;/style&gt;
   .current-tools .ib:is(:hover,:active){background:var(--tool-hover)}
   .current-tools .ib[aria-pressed=&quot;true&quot;]{background:var(--tool-selected)}
   .current-tools .ib[aria-pressed=&quot;true&quot;]:hover{background:var(--tool-selected-hover)}
+  .current-top{
+    --tool-selected:var(--background-background-color);
+    --tool-selected-hover:var(--background-background-color);
+  }
+  .current-top .ib[aria-pressed=&quot;true&quot;]{
+    box-shadow:inset 0 0 0 1px var(--border-border-color);
+  }
   .current-top .sep{width:1px;height:32px;flex-basis:1px}
   .current-top .sep i{height:100%;background:var(--extra-separator_color)}
   .current-style{
