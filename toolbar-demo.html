@@ -1921,6 +1921,10 @@ html&gt;body{padding:0}&lt;/style&gt;
   --icon-icon-color: #333333;
   --border-radius-border-radius_s: 8px;
   --border-radius-border-radius_2xs: 4px;
+  --text-unaccented_text-color: #999999;
+  --extra-marker_color: #cc3d00;
+  --blur-shadow-blur_a: 15px;
+  --color-shadow-color_a: #0000001f;
   --extra-separator_color: #0000000a;
   --extra-unaccented_separator_color: #00000014;
   --extra-item_selected_color: #05121e;
@@ -2119,20 +2123,39 @@ html&gt;body{padding:0}&lt;/style&gt;
   .current-floating .sep i{width:1px;height:100%;background:var(--extra-separator_color)}
   .style-control{position:relative;flex:none}
   .current-style-menu{
-    position:absolute;z-index:3;top:calc(100% + 4px);left:0;min-width:190px;
-    padding:4px;background:var(--background-background-color);
+    position:absolute;z-index:3;top:100%;left:-16px;display:grid;
+    background:var(--background-background-color);
     border-radius:var(--border-radius-border-radius_s);
-    box-shadow:0 0 var(--blur-shadow-blur_d) var(--color-shadow-color_d);
+    box-shadow:0 0 32px var(--color-shadow-color_a),0 0 var(--blur-shadow-blur_a) var(--color-shadow-color_a);
   }
-  .current-style-menu button{
-    display:flex;align-items:center;gap:8px;width:100%;height:32px;
-    padding:0 8px;border:0;border-radius:var(--border-radius-border-radius_2xs);
-    background:none;color:var(--text-text-color);font:inherit;font-size:14px;
-    text-align:left;white-space:nowrap;cursor:pointer;
+  .current-style-menu .ui-menu__item{
+    display:flex;align-items:center;width:100%;min-width:0;
+    border:0;border-radius:var(--border-radius-border-radius_s);background:transparent;
+    color:var(--text-text-color);font:inherit;text-align:start;white-space:nowrap;cursor:pointer;
   }
-  .current-style-menu button:hover{background:var(--background-hover_background-color)}
-  .current-style-menu button[aria-pressed=&quot;true&quot;]{background:var(--background-info_hover_background-color)}
-  .current-style-menu button svg{color:var(--icon-label_icon-color)}
+  .current-style-menu .ui-menu__item:hover{background:var(--background-hover_background-color)}
+  .current-top .current-style-menu{
+    top:calc(100% - 1px);width:240px;padding:12px 8px;gap:8px;
+  }
+  .current-top .current-style-menu .ui-menu__item{
+    height:var(--preview-height);padding:0 9px;
+    border:1px solid var(--extra-separator_color);
+    font:var(--preview-font);
+  }
+  .current-top .current-style-menu .ui-menu__item:is(:hover,[aria-pressed=&quot;true&quot;]){background:var(--background-unaccented_background-color)}
+  .current-top .current-style-menu [data-style-icon=&quot;caption&quot;]{justify-content:center;color:var(--text-unaccented_text-color)}
+  .current-floating .current-style[aria-expanded=&quot;true&quot;]{background:var(--tool-selected)}
+  .current-floating .current-style-menu{
+    width:232px;padding:9px 8px;max-height:var(--available-menu-height,none);
+    overflow:auto;
+  }
+  .current-floating .current-style-menu.opens-up{top:auto;bottom:100%}
+  .current-floating .current-style-menu .ui-menu__item{height:38px;min-height:38px;padding:0 14px 0 8px;gap:4px;font-size:16px}
+  .current-floating .current-style-menu svg{flex:none;color:var(--icon-secondary_icon-color)}
+  .current-floating .current-style-menu [aria-pressed=&quot;true&quot;]::after{
+    content:&quot;&quot;;width:6px;height:6px;border-radius:50%;
+    margin-inline-start:auto;background:var(--extra-marker_color);
+  }
   .mode-current #currentHeading{font:var(--current-heading-font,var(--document-heading-1-font))}
   .mode-current #currentSelection{background:var(--background-info_active_background-color)}
   .ib.round{border-radius:100px}
@@ -2790,14 +2813,14 @@ const hdrHTML = (center, reader, canSwitchMode) =&gt; `
 const toolbarToggle = (expanded = false) =&gt; `&lt;button type=&quot;button&quot; class=&quot;ib act pin-btn${expanded ? &#x27; collapse-b&#x27; : &#x27;&#x27;}&quot; aria-label=&quot;${expanded ? &#x27;Открепить тулбар&#x27; : &#x27;Закрепить тулбар&#x27;}&quot; data-tip=&quot;${expanded ? &#x27;Открепить тулбар&#x27; : &#x27;Закрепить тулбар&#x27;}&quot;&gt;${ic(&#x27;chevDown&#x27;)}&lt;/button&gt;`;
 
 const currentTextStyles = [
-  [&#x27;Заголовок 1&#x27;, &#x27;heading1&#x27;, &#x27;var(--document-heading-1-font)&#x27;],
-  [&#x27;Заголовок 2&#x27;, &#x27;heading2&#x27;, &#x27;var(--document-heading-2-font)&#x27;],
-  [&#x27;Заголовок 3&#x27;, &#x27;heading3&#x27;, &#x27;var(--document-heading-3-font)&#x27;],
-  [&#x27;Заголовок 4&#x27;, &#x27;heading4&#x27;, &#x27;var(--document-heading-4-font)&#x27;],
-  [&#x27;Заголовок 5&#x27;, &#x27;heading5&#x27;, &#x27;var(--document-heading-5-font)&#x27;],
-  [&#x27;Текст основной&#x27;, &#x27;paragraph&#x27;, &#x27;var(--document-body-font)&#x27;],
-  [&#x27;Подпись к рисунку&#x27;, &#x27;paragraph&#x27;, &#x27;var(--document-caption-font)&#x27;],
-  [&#x27;Текст крупный&#x27;, &#x27;paragraph&#x27;, &#x27;400 20px/26px var(--document-font)&#x27;],
+  [&#x27;Заголовок 1&#x27;, &#x27;heading1&#x27;, &#x27;var(--document-heading-1-font)&#x27;, 64],
+  [&#x27;Заголовок 2&#x27;, &#x27;heading2&#x27;, &#x27;var(--document-heading-2-font)&#x27;, 60],
+  [&#x27;Заголовок 3&#x27;, &#x27;heading3&#x27;, &#x27;var(--document-heading-3-font)&#x27;, 56],
+  [&#x27;Заголовок 4&#x27;, &#x27;heading4&#x27;, &#x27;var(--document-heading-4-font)&#x27;, 50],
+  [&#x27;Заголовок 5&#x27;, &#x27;heading5&#x27;, &#x27;var(--document-heading-5-font)&#x27;, 48],
+  [&#x27;Текст основной&#x27;, &#x27;paragraph&#x27;, &#x27;var(--document-body-font)&#x27;, 50],
+  [&#x27;Подпись к рисунку&#x27;, &#x27;paragraph&#x27;, &#x27;var(--document-caption-font)&#x27;, 50],
+  [&#x27;Текст крупный&#x27;, &#x27;paragraph&#x27;, &#x27;var(--document-heading-5-font)&#x27;, 50],
 ];
 const currentFormats = [
   [&#x27;B&#x27;,&#x27;Жирный&#x27;], [&#x27;I&#x27;,&#x27;Курсив&#x27;], [&#x27;U&#x27;,&#x27;Подчёркнутый&#x27;], [&#x27;S&#x27;,&#x27;Зачёркнутый&#x27;],
@@ -2819,9 +2842,11 @@ const currentGroup = tools =&gt; `&lt;div class=&quot;grp&quot;&gt;${tools}&lt;/
 const currentSeparator = &#x27;&lt;span class=&quot;sep&quot; aria-hidden=&quot;true&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&#x27;;
 const currentStyleControl = floating =&gt; {
   const menuId = floating ? &#x27;floatingStyleMenu&#x27; : &#x27;topStyleMenu&#x27;;
-  const options = currentTextStyles.map(([label, icon], index) =&gt;
-    `&lt;button type=&quot;button&quot; data-text-style=&quot;${index}&quot; aria-pressed=&quot;${st.textStyle === index}&quot;&gt;${floating ? ic(icon) : &#x27;&#x27;}${label}&lt;/button&gt;`
-  ).join(&#x27;&#x27;);
+  const options = currentTextStyles.map(([label, icon, font, previewHeight], index) =&gt; {
+    const preview = floating ? &#x27;&#x27; : ` style=&quot;--preview-font:${font};--preview-height:${previewHeight}px&quot;`;
+    const caption = label === &#x27;Подпись к рисунку&#x27; ? &#x27; data-style-icon=&quot;caption&quot;&#x27; : &#x27;&#x27;;
+    return `&lt;button type=&quot;button&quot; class=&quot;ui-menu__item&quot; data-text-style=&quot;${index}&quot; aria-pressed=&quot;${st.textStyle === index}&quot;${caption}${preview}&gt;${floating ? ic(icon) : &#x27;&#x27;}${label}&lt;/button&gt;`;
+  }).join(&#x27;&#x27;);
   return `&lt;div class=&quot;style-control&quot;&gt;
     &lt;button class=&quot;current-style&quot; type=&quot;button&quot; aria-expanded=&quot;false&quot; aria-controls=&quot;${menuId}&quot;&gt;&lt;span&gt;${currentTextStyles[st.textStyle][0]}&lt;/span&gt;${ic(&#x27;chevDown&#x27;,16)}&lt;/button&gt;
     &lt;div class=&quot;current-style-menu hidden&quot; id=&quot;${menuId}&quot; role=&quot;group&quot; aria-label=&quot;Стиль текста&quot;&gt;${options}&lt;/div&gt;
@@ -3126,7 +3151,19 @@ scope.addEventListener(&#x27;click&#x27;, event =&gt; {
   for (const button of scope.querySelectorAll(&#x27;.current-style&#x27;)) {
     const open = button === trigger &amp;&amp; button.getAttribute(&#x27;aria-expanded&#x27;) === &#x27;false&#x27;;
     button.setAttribute(&#x27;aria-expanded&#x27;, open);
-    $(button.getAttribute(&#x27;aria-controls&#x27;)).classList.toggle(&#x27;hidden&#x27;, !open);
+    const menu = $(button.getAttribute(&#x27;aria-controls&#x27;));
+    menu.classList.toggle(&#x27;hidden&#x27;, !open);
+    if (open &amp;&amp; menu.id === &#x27;floatingStyleMenu&#x27;) {
+      const scroll = $(&#x27;scroll&#x27;);
+      const viewport = scroll.getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      const scale = viewport.height / scroll.offsetHeight;
+      const above = (bounds.top - viewport.top) / scale;
+      const below = (viewport.bottom - bounds.bottom) / scale;
+      const opensUp = menu.scrollHeight &gt; below &amp;&amp; above &gt; below;
+      menu.classList.toggle(&#x27;opens-up&#x27;, opensUp);
+      menu.style.setProperty(&#x27;--available-menu-height&#x27;, `${Math.max(0, opensUp ? above : below)}px`);
+    }
   }
   if (!option) return;
   st.textStyle = Number(option.dataset.textStyle);
