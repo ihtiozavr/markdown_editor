@@ -446,8 +446,8 @@ function display(next){
  const center=$('.bhd__center')
  center.innerHTML='<div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление документа"></div>'
  const views=edit
-   ? [['rich','БТР','eab9'],['md','Markdown','ea88']]
-   : [['view-rich','Предпросмотр','eab9'],['view','Markdown','ea88']]
+   ? [['rich','БТР','e764'],['md','Markdown','ea88']]
+   : [['view-rich','Предпросмотр','e764'],['view','Markdown','ea88']]
  for(const [id,title,icon] of views){
    const b=button(center.firstChild,title,icon,()=>{
      if(mode===id)return
