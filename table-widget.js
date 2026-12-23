@@ -111,7 +111,6 @@ const tableSelectionButtons=[['row','Строка'],['col','Столбец']].ma
      placeCaret(widgetCell)
      widget(selected,widgetCell)
    }else{
-     getSelection().removeAllRanges()
      widget(selected,widgetCell,axis)
    }
  }

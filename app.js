@@ -831,6 +831,7 @@ article.onbeforeinput=event=>{
 }
 article.oninput=()=>{
  if(mode!=='rich'||editingList)return
+ if(tableSelection)deselect()
  if(unquotedLine&&!isEmptyBlock(unquotedLine))unquotedLine=null
  for(const element of article.querySelectorAll('pre[data-line-numbers]'))updateLineNumbers(element)
  record()
@@ -1066,6 +1067,7 @@ function syncSelection(){
  const element=cursorElement()
  const table=element.closest('table')
  const pre=element.closest('pre')
+ if(tableSelection&&range.collapsed&&widgetCell===element.closest('td,th'))return position()
  if(range.collapsed&&selected?.matches('a')&&selected.contains(element))return position()
  if(range.collapsed&&table)widget(table,element.closest('td,th'))
  else if(range.collapsed&&pre)widget(pre)

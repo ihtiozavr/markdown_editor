@@ -4,6 +4,7 @@
   pointer-events: none;
   background: rgb(123 98 248 / 20%);
 }
+body:has(.table-select[aria-pressed=true]:not([hidden])) article { caret-color: transparent; }
 .table-select {
   position: fixed;
   z-index: 6;
