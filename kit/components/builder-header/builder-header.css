@@ -46,7 +46,8 @@
 
 /* История: кнопки btn--ghost; справа разделитель */
 .bhd__history { position: relative; display: flex; align-items: center; flex: none; gap: var(--offset-offset_m); padding-right: 13px; } /* 12 + разделитель — нет токена */
-.bhd__history::after {
+.bhd__history::after,
+.bhd--center-divider .bhd__center::after {
   content: ""; position: absolute; right: 0; top: 50%; translate: 0 -50%;
   width: 1px; height: var(--inline_height-inline_height_m); /* толщина — нет токена */
   background: var(--extra-unaccented_separator_color);

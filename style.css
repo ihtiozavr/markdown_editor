@@ -7,7 +7,7 @@ button,select{font:inherit;background:none;border:0;color:inherit;cursor:pointer
 button:disabled{cursor:default}
 button:focus-visible{outline:2px solid #78a7db}
 header.bhd{height:46px;grid-template-columns:minmax(0,1fr) auto auto;padding:0 10px 0 18px}
-.bhd .bhd__center{position:static;translate:none;margin-right:var(--offset-offset_l)}
+.bhd .bhd__center{position:relative;left:auto;translate:none;margin-right:var(--offset-offset_m);padding-right:calc(var(--offset-offset_m) + 1px)}
 .bhd__title{font-size:16px}
 .bhd__pill.btn{min-width:118px}
 .bhd__pill.btn:not(:hover){background:white}
