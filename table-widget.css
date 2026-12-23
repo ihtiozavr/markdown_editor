@@ -1,0 +1,245 @@
+.table-plus {
+  position: fixed;
+  z-index: 6;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.table-plus[hidden] { display: none; }
+
+/* hover=false: маленький кружок 5×5, обводка 1px снаружи Border/info_border-color (всего 7px) */
+.table-plus::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #7b62f8;
+  grid-area: 1 / 1;
+  transition: width .12s ease, height .12s ease, background-color .12s ease, border-color .12s ease;
+}
+
+/* Плюс — символ U+E95D из иконочного шрифта cbuc-icons, 14px, белый */
+.table-plus i {
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  line-height: 14px;            /* символ в шрифте отцентрован в своём em-квадрате */
+  text-align: center;
+  color: #fff;
+  font-family: cbuc-icons;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+
+/* hover=true: круг 16px с плюсом */
+.table-plus:hover::before,
+.table-plus:focus-visible::before {
+  width: 14px;                  /* + обводка 1px = круг 16px */
+  height: 14px;
+  background: #7b62f8;
+  border-color: #7b62f8;
+}
+.table-plus:hover i,
+.table-plus:focus-visible i { opacity: 1; }
+.table-plus:focus-visible { outline: none; }
+.twin-head { display: flex; align-items: center; min-height: 56px; }
+.twin-title { flex: 1 1 auto; padding-left: 16px; font-size: 17px; line-height: 21px; letter-spacing: -0.2397px; }
+.twin-cmds { display: flex; align-items: center; gap: 12px; padding-right: 12px; }
+.twin-btn {
+  width: 28px; height: 28px; flex: none;
+  padding: 0; border: 0; border-radius: 100px;
+  background: transparent;
+  color: var(--icon-secondary);
+  display: grid; place-items: center;
+  cursor: pointer;
+}
+.twin-btn:disabled { cursor: default; }
+.twin-btn svg { display: block; }
+/* Символы шрифтов: точный квадрат; cbuc-icons 16px лежат на ~0,5px ниже центра — поднимаем */
+.twin-ico16 { font-family: "cbuc-icons"; font-size: 16px; line-height: 16px; width: 16px; height: 16px; text-align: center; position: relative; top: -.5px; }
+.twin-ico24 { font-family: "cbuc-icons24"; font-size: 24px; line-height: 24px; width: 24px; height: 24px; text-align: center; }
+.twin-reset { color: var(--icon-readonly); }
+.twin-done { background: var(--success); color: var(--on-accent); box-shadow: 0 0 3px 0 var(--btn-shadow); }
+/* Зелёная кнопка с галкой — hover (Figma 3317:148711): фон #128C29; для всех таких кнопок в демо */
+.twin-done:hover:not(:disabled) { background: #128c29; }
+.twin-close { width: 24px; height: 24px; border-radius: 0; margin-right: 8px; }
+
+.twin-body { display: flex; flex-direction: column; gap: 4px; padding: 0 4px 4px; }
+.twin-panel { background: var(--page-bg); border-radius: 8px; padding: 0 12px; }
+.twin-field {
+  position: relative;
+  height: 24px; box-sizing: border-box;
+  padding-bottom: 3px;
+  display: flex; align-items: flex-end;
+  font-size: 14px; line-height: 17px; letter-spacing: -0.1974px;
+  border-bottom: 1px solid var(--border);
+}
+.twin-hex-arrow { position: absolute; right: 0; top: 3.5px; color: var(--icon-unaccented); }
+.twin--style { width: 300px; box-shadow: 0 0 23px 0 rgba(0,0,0,.12), 0 0 7.5px 0 rgba(0,0,0,.12); }
+.twin--style .twin-head { min-height: 44px; height: 44px; padding: 0 8px; gap: 12px; box-sizing: border-box; }
+.twin--style .twin-title { padding-left: 0; font-size: 16px; font-weight: 600; line-height: 20px; letter-spacing: -0.2256px; white-space: nowrap; }
+.twin--style .twin-cmds { padding-right: 0; }
+.twin--style .twin-close { margin-right: 0; }
+.twin-back { background: #fff; box-shadow: 0 0 3px 0 var(--btn-shadow); margin-right: -6px; } /* назад + заголовок: 6px между ними */
+.twin--style .twin-reset, .twin--style .twin-done { width: 24px; height: 24px; }
+.twin--style .twin-body { padding: 0 4px 4px; }
+.twin-style-panel { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.twin-style-row1 { display: flex; gap: 16px; padding-top: 4px; }
+.twin-font { flex: 1 1 auto; }
+.twin-font .twin-hex-arrow { top: 3.5px; }
+.twin-size { width: 40px; flex: none; }
+.twin-style-row2 { display: flex; align-items: center; gap: 14px; }
+.twin-fmt { display: flex; gap: 4px; }   /* B I U S — 4px между кнопками (Figma 2727:155448, «Начертание») */
+.twin-sq { width: 32px; height: 32px; border-radius: 12px; }
+.twin-sq .twin-ico24 { position: relative; top: -1px; }
+.twin-sq .twin-ico24.is-u { top: -1.5px; }
+/* B: глиф по габаритам ровно по центру, но вертикальная ножка тянет его влево на ~0,6px — оптически сдвигаем вправо */
+.twin-sq .twin-ico24.is-b { left: .5px; }
+/* B / I / U / S: состояния как у кнопки тулбара (Figma 13372:140446 hover, 13372:140453 нажата) */
+.twin-fmt .twin-sq:hover { background: var(--tb-btn-hover); }
+.twin-fmt .twin-sq[aria-pressed="true"] { background: var(--tb-btn-active); color: var(--icon-info); }
+.twin-fmt .twin-sq[aria-pressed="true"]:hover { background: var(--tb-btn-hover); }
+/* «Цвет текста» и «Цвет выделения»: hover — фон #eeebff (Figma 2963:146804, 2963:146795); кружок и маркер не меняются */
+.twin-colors .twin-sq:hover { background: var(--tb-btn-hover); }
+.twin-vdiv { width: 9px; height: 16px; flex: none; display: flex; justify-content: center; }
+.twin-vdiv::before { content: ""; width: 1px; height: 16px; background: var(--handle-bg); }
+.twin-colors { display: flex; gap: 8px; }
+.twin-textcolor { width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; background: #000; border: 1px solid var(--border); }
+
+.twin-style-main[hidden], .twin-style-menu[hidden] { display: none; }
+.twin--style.is-menu { width: 247px; background: var(--page-bg); border-radius: 8px; box-shadow: 0 0 18px 0 rgba(0,0,0,.12); }
+.twin-style-menu { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.twin-menu-item {
+  position: relative; width: 231px; min-height: 40px; box-sizing: border-box;
+  padding: 8px 8px 8px 22px; border: 0; border-radius: 8px; background: var(--page-bg);
+  display: flex; align-items: center; text-align: left; color: var(--text); font-family: var(--font); cursor: pointer;
+}
+.twin-menu-item > span:first-child { display: block; min-height: 24px; line-height: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Состояния — компонент «Стиль с фоном» (Figma 2273:122253):
+   hover — фон #f3f4f8, пустой кружок-метка и кнопка со стрелкой справа; выбран — фон #eff1f5 и красная метка;
+   выбран + hover — фон #eff1f5, красная метка и стрелка. */
+.twin-menu-item:hover { background: #f3f4f8; }                    /* Background/hover_background-color */
+.twin-menu-item[aria-checked="true"] { background: #eff1f5; }     /* Background/active_background-color */
+/* Метка: кружок 8px (обводка 1px #eaeaea), центр в 14px от левого края пункта */
+.twin-menu-item::before { content: ""; position: absolute; left: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; box-sizing: border-box; border-radius: 50%; border: 1px solid #eaeaea; background: #fff; visibility: hidden; }
+.twin-menu-item:hover::before { visibility: visible; }
+.twin-menu-item[aria-checked="true"]::before { visibility: visible; background: #cc3d00; }
+/* Стрелка справа (hover): подложка цвета пункта с растушёвкой 8px слева, кружок 24px rgba(51,51,51,.05) в 8px от правого края */
+.twin-menu-arrow { position: absolute; top: 0; right: 0; bottom: 0; width: 46px; border-radius: 0 8px 8px 0; display: none; align-items: center; justify-content: flex-end; padding-right: 8px; box-sizing: border-box;
+  background: linear-gradient(to right, rgba(243,244,248,0) 0, #f3f4f8 8px); }
+.twin-menu-item[aria-checked="true"] .twin-menu-arrow { background: linear-gradient(to right, rgba(239,241,245,0) 0, #eff1f5 8px); }
+.twin-menu-item:hover .twin-menu-arrow { display: flex; }
+.twin-menu-arrow i { width: 24px; height: 24px; border-radius: 50%; background: rgba(51,51,51,.05); display: grid; place-items: center; color: var(--icon-secondary); }
+.twin-menu-arrow svg { display: block; }
+.twin-menu-h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.4512px; }
+.twin-menu-h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.3948px; }
+.twin-menu-h3 { font-size: 24px; font-weight: 600; letter-spacing: -0.3384px; }
+.twin-menu-h4 { font-size: 20px; font-weight: 600; letter-spacing: -0.282px; }
+.twin-menu-h5 { font-size: 18px; font-weight: 600; letter-spacing: -0.2538px; }
+.twin-menu-body { font-size: 16px; font-weight: 400; letter-spacing: -0.2256px; }
+.twin-menu-own { font-size: 14px; font-weight: 400; letter-spacing: -0.1974px; }
+
+:is(.rich-mode,.preview-mode) article table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #d2d6da;
+  border-radius: 4px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -.2256px;
+}
+:is(.rich-mode,.preview-mode) article table :is(th,td) {
+  padding: 8px;
+  vertical-align: top;
+  border: 0;
+  border-right: 1px solid #d2d6da;
+  border-bottom: 1px solid #d2d6da;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+:is(.rich-mode,.preview-mode) article table :is(th,td):last-child { border-right: 0; }
+:is(.rich-mode,.preview-mode) article table > :last-child > tr:last-child > * { border-bottom: 0; }
+:is(.rich-mode,.preview-mode) article table thead th { background: #f8f8f8; }
+
+#floating.table-widget-toolbar {
+  padding: 2px;
+  gap: 2px;
+  --tb-bd: rgb(123 98 248 / 20%);
+}
+#floating.table-widget-toolbar .tb__btn { width: 32px; min-width: 32px; height: 32px; }
+#floating.table-widget-toolbar .tb__btn--delete { --tb-ic: #c2140a; }
+#floating.table-widget-toolbar [aria-expanded=true] { background: #e1dbff; }
+
+#popup.table-menu, #popup.table-style-popup {
+  overflow: visible;
+  z-index: 7;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+#popup.table-menu, .table-menu .table-submenu {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 15px #0000001f, 0 0 46px #0000001f;
+  padding: 8px 8px 12px;
+}
+.table-menu-list, .table-menu .table-submenu { display: flex; flex-direction: column; gap: 6px; }
+#popup.table-menu .ui-menu__item {
+  min-height: 32px;
+  height: 32px;
+  gap: 8px;
+  padding: 0 16px 0 12px;
+  border-radius: 16px;
+  font-size: 16px;
+  letter-spacing: -.2256px;
+}
+#popup.table-menu .ui-menu__item:is(:hover,[aria-expanded=true]) { background: #f3f4f8; }
+#popup.table-menu .ui-menu__item i { color: #656c87; }
+#popup.table-menu .delete-widget i { color: #c2140a; }
+#popup.table-menu .submenu-trigger { padding-right: 0; }
+.table-menu-arrow {
+  margin-left: auto;
+  width: 32px;
+  padding-left: 8px;
+  text-align: center;
+  font: 16px cbuc-icons;
+  color: #656c87;
+}
+#popup.table-menu > .close-button { right: -14px; top: 8px; }
+
+#popup.table-style-popup {
+  --font: Inter, sans-serif;
+  --text: #000;
+  --border: #d2d6da;
+  --page-bg: #fff;
+  --handle-bg: #eaeaea;
+  --icon-secondary: #656c87;
+  --icon-unaccented: #ccc;
+  --icon-readonly: #ccc;
+  --icon-info: #5a49ab;
+  --tb-btn-hover: #eeebff;
+  --tb-btn-active: #e1dbff;
+  --btn-shadow: #0000001a;
+  --success: #12a12c;
+  --on-accent: #fff;
+  background: transparent;
+}
+.table-style-popup .twin--style {
+  max-width: calc(100vw - 16px);
+  border-radius: 12px;
+  background: #f3f5f7;
+  color: var(--text);
+  font-family: var(--font);
+}
+.table-style-popup .twin--style.is-menu { background: #fff; border-radius: 8px; }

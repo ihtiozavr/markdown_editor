@@ -125,6 +125,18 @@ function positionPopup(){
    positionLinkOpeningMenu()
    return
  }
+ if (popup.matches('.table-menu,.table-style-popup')) {
+   if(floating.hidden||!popupAnchor.isConnected){
+     closePopup()
+     return
+   }
+   const toolbar=floating.getBoundingClientRect()
+   popup.style.left=Math.max(8,Math.min(anchor.left,innerWidth-width-18))+'px'
+   const bottom=toolbar.bottom+4
+   popup.style.top=Math.max(8,bottom+popup.offsetHeight<=innerHeight-8?bottom:toolbar.top-popup.offsetHeight-4)+'px'
+   positionToolbarSubmenu()
+   return
+ }
  if (popup.classList.contains('widget-menu')) {
    if (!popupAnchor.getClientRects().length) {
      closePopup()
@@ -393,6 +405,8 @@ function paint(){
  textToolbar.hidden=true
  quickInsert.hidden=true
  hoveredWidget=null
+ hoveredTableCell=null
+ positionTablePlus()
  handleWidget=null
  widgetHandle.hidden=true
  imageTools.hidden=true
@@ -541,6 +555,7 @@ function position(){
  }else floating.hidden=true
  positionWidgetHover()
  positionCellPlaceholder()
+ positionTablePlus()
 }
 function floatingButton(bar,label,icon,action,caption=false){
  const control=button(bar,label,icon,action,caption)
@@ -593,13 +608,21 @@ function positionCellPlaceholder(){
  const rect=widgetCell.getBoundingClientRect()
  const bounds=scrollbox.getBoundingClientRect()
  cellPlaceholder.hidden=rect.top<bounds.top||rect.bottom>bounds.bottom
- cellPlaceholder.style.left=rect.left+6+'px'
+ cellPlaceholder.style.left=rect.left+8+'px'
  cellPlaceholder.style.top=(rect.top+rect.bottom)/2+'px'
- cellPlaceholder.style.maxWidth=Math.max(0,rect.width-12)+'px'
+ cellPlaceholder.style.maxWidth=Math.max(0,rect.width-16)+'px'
 }
 document.addEventListener('pointerover',event=>{
+ if(event.target.closest('.table-plus'))return
+ if(!event.target.matches('article table')){
+   const cell=event.target.closest('article :is(td,th)')
+   if(cell!==hoveredTableCell){
+     hoveredTableCell=cell
+     positionTablePlus()
+   }
+ }
  if(event.target.closest('#widget-handle,#image-tools')||popupAnchor===widgetHandle)return
- const widget=event.target.closest('article :is(img,table,blockquote:not(.info))')
+ const widget=event.target.closest('article :is(img,blockquote:not(.info))')
  if(widget===hoveredWidget)return
  hoveredWidget=widget
  positionWidgetHover()
@@ -650,6 +673,7 @@ function deleteWidget(element){
  next.collapse(true)
  deselect()
  if(hoveredWidget===element)hoveredWidget=null
+ if(element.contains(hoveredTableCell))hoveredTableCell=null
  closePopup()
  element.remove()
  if(parent.matches('p')&&isEmptyBlock(parent)){
@@ -678,9 +702,15 @@ function widget(element, cell=null){
  }
  floating.replaceChildren()
  floating.classList.toggle('image-widget-toolbar',element.matches('img'))
+ floating.classList.toggle('table-widget-toolbar',element.matches('table'))
  const isLink=element.matches('a')
  floating.classList.toggle('link-widget-toolbar',isLink)
- floating.setAttribute('aria-label',isLink?'Гиперссылка':'Виджет')
+ floating.setAttribute('aria-label',isLink?'Гиперссылка':element.matches('table')?'Ячейка':'Виджет')
+ if(element.matches('table')){
+   tableToolbar(element,cell||element.rows[0].cells[0])
+   position()
+   return
+ }
  const preview=(title,icon,caption=false)=>widgetPreview(floating,title,icon,caption)
  if(isLink){
    preview('Скопировать ссылку','e6a7')
@@ -697,19 +727,11 @@ function widget(element, cell=null){
    position()
    return
  }
- const blockToolbar=element.matches('img,table')
- if(blockToolbar){
+ if(element.matches('img')){
    const handle=floatingButton(floating,'Меню виджета','eba3',event=>showWidgetMenu(event.currentTarget,element))
    handle.classList.add('widget-handle')
    handle.setAttribute('aria-controls',popup.id)
    handle.setAttribute('aria-expanded','false')
- }
- if(element.matches('table')&&cell){
-   for(const [label,icon] of tableActions){
-     const control=preview(label,icon)
-     if(label.startsWith('Удалить'))control.classList.add('tb__btn--delete')
-   }
- }else if(element.matches('img')){
    for(const [label,,icon] of imageActions)preview(label,icon)
  }else if(element.matches('pre')){
    const language=element.querySelector('code')?.className.match(/language-(\S+)/)?.[1]
@@ -723,7 +745,7 @@ function widget(element, cell=null){
    const more=floatingButton(floating,'Открыть меню','eab4',event=>showWidgetMenu(event.currentTarget,element,true))
    more.setAttribute('aria-controls',popup.id)
    more.setAttribute('aria-expanded','false')
- }else if(blockToolbar)preview('Открыть меню','eab4')
+ }
  position()
 }
 article.onclick=e=>{
@@ -748,7 +770,7 @@ document.addEventListener('pointerdown',e=>{
    const trigger=popup.querySelector('.link-opening-trigger[aria-expanded=true]')
    if(trigger)trigger.click()
  }
- if(!e.target.closest('#floating,#popup,#tools,#text-toolbar,#quick-insert,#widget-handle,#image-tools')&&
+ if(!e.target.closest('#floating,#popup,#tools,#text-toolbar,#quick-insert,#widget-handle,#image-tools,.table-plus')&&
     !(popupAnchor===selected&&selected?.contains(e.target))){
    deselect()
    if(!article.contains(e.target)){
@@ -758,9 +780,10 @@ document.addEventListener('pointerdown',e=>{
  }
  if(!popupAnchor?.contains(e.target)&&!popup.contains(e.target))closePopup()
 })
+popup.onmousedown=e=>{if(popup.matches('.table-menu,.table-style-popup'))e.preventDefault()}
 popup.onclick=e=>{
  const item=e.target.closest('button:not(.submenu-trigger,[aria-disabled=true])')
- if(item&&popup.contains(item)&&!popup.matches('.widget-editor,.file-menu'))closePopup()
+ if(item&&popup.contains(item)&&!popup.matches('.widget-editor,.file-menu,.table-style-popup'))closePopup()
 }
 scrollbox.onscroll=()=>{highlight();position();positionPopup()}
 tools.addEventListener('scroll',positionPopup)
@@ -1230,26 +1253,6 @@ function newCell(tag,align){
  cell.append(document.createElement('br'))
  if(align)cell.setAttribute('align',align)
  return cell
-}
-const tableActions=[
- ['Добавить столбец слева','e953'],
- ['Добавить столбец справа','e952'],
- ['Добавить строку сверху','e956'],
- ['Добавить строку снизу','e955'],
- ['Удалить строку','e954'],
- ['Удалить столбец','e951']
-]
-function appendTableRow(table,cell){
- const header=table.rows[0]
- const body=table.tBodies[0]||table.createTBody()
- const row=body.insertRow()
- for(const column of header.cells){
-   row.append(newCell('td',column.getAttribute('align')))
- }
- const focus=row.cells[cell.cellIndex]
- placeCaret(focus)
- widget(table,focus)
- record()
 }
 function editorForm(anchor,title,apply,variant=''){
  if(!openPopup(anchor,variant ? 'widget-editor '+variant : 'widget-editor'))return
@@ -1783,7 +1786,7 @@ document.onkeydown=e=>{
        const cells=Array.from(table.rows).flatMap(row=>[...row.cells])
        const next=cells[cells.indexOf(cell)+(e.shiftKey?-1:1)]
        if(next)placeCaret(next)
-       else if(!e.shiftKey)appendTableRow(table,cell)
+       else if(!e.shiftKey)insertTableRow(table,-1,cell.cellIndex)
      }else if(item){
        document.execCommand(e.shiftKey?'outdent':'indent')
        syncSelection()

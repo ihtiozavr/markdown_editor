@@ -21,6 +21,10 @@ converter.addRule('markdownLink', {
  }
 })
 converter.addRule('strike',{filter:['del','s','strike'],replacement:s=>'~~'+s+'~~'})
+converter.addRule('tableUnderline',{
+ filter:node=>node.matches('td u,th u'),
+ replacement:content=>'<u>'+content+'</u>'
+})
 converter.addRule('pipe',{filter:['td','th'],replacement:(s,node)=>
  (node.cellIndex?'':'|')+' '+s.trim().replace(/ *\n */g,' ').replace(/(?<!\\)\|/g,'\\|')+' |'})
 converter.addRule('info', {
@@ -91,7 +95,7 @@ function markInfoBlock(block, type){
 
 function renderToken(token,raw=token.raw){
  let node=document.createElement('div')
- node.innerHTML=DOMPurify.sanitize(marked.parser([token]),{ALLOWED_TAGS:['p','h1','h2','h3','h4','h5','b','strong','em','i','s','del','code','pre','blockquote','ul','ol','li','input','table','thead','tbody','th','tr','td','img','a','hr','br'],ALLOWED_ATTR:['href','src','title','target','alt','class','start','align','type','checked','disabled']}).trim()
+ node.innerHTML=DOMPurify.sanitize(marked.parser([token]),{ALLOWED_TAGS:['p','h1','h2','h3','h4','h5','b','strong','em','i','s','del','code','pre','blockquote','ul','ol','li','input','table','thead','tbody','th','tr','td','img','a','hr','br',...(token.type==='table'?['u']:[])],ALLOWED_ATTR:['href','src','title','target','alt','class','start','align','type','checked','disabled']}).trim()
  if(node.childElementCount===1)node=node.firstElementChild
  if(node.matches('pre')&&token.type==='code')node.firstElementChild.textContent=token.text
  if(node.matches('blockquote')&&/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/.test(raw)){
