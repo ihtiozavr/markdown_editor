@@ -269,12 +269,7 @@ function menu(anchor){
    revision.prepend(avatar)
    const date = document.createElement('span')
    date.className = 'file-menu-meta'
-   const savedDate = revisionDate()
-   const [day, month, year] = savedDate.split('.').map(Number)
-   date.textContent = year
-     ? new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'})
-       .format(new Date(Date.UTC(year,month-1,day))).replace(/\.$/,'')
-     : savedDate
+   date.textContent = revisionDate()
    revision.append(date)
    button(changes,'Сравнить','ea3d',run(unavailableCommand))
    group.append(changes)
@@ -330,7 +325,12 @@ function menu(anchor){
  list.querySelector('button').focus({preventScroll:true})
 }
 function revisionDate(){
- return localStorage.getItem(key+':date')?.split(',')[0]||'15 окт'
+ const savedDate = localStorage.getItem(key+':date')?.split(',')[0]||'15 окт'
+ const [day, month, year] = savedDate.split('.').map(Number)
+ return year
+   ? new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'})
+     .format(new Date(Date.UTC(year,month-1,day))).replace(/\.$/,'')
+   : savedDate
 }
 function startEditing(){
  draft=localStorage.getItem(key+':draft')??saved
