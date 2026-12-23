@@ -1,3 +1,49 @@
+.table-selection-highlight {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  background: rgb(123 98 248 / 20%);
+}
+.table-select {
+  position: fixed;
+  z-index: 6;
+  box-sizing: border-box;
+  display: flex;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.table-select[hidden] { display: none; }
+.table-select span {
+  display: grid;
+  place-items: center;
+  background: rgb(123 98 248 / 25%);
+}
+.table-select span::after {
+  content: "";
+  width: 10px;
+  height: 2px;
+  background: radial-gradient(circle closest-side, #7b62f8 95%, transparent) left center / 4px 2px repeat-x;
+  opacity: 0;
+}
+.table-select--row {
+  width: 10px;
+  padding: 6px 0 6px 4px;
+  transform: translate(-100%, -50%);
+}
+.table-select--row span { width: 100%; border-radius: 4px 0 0 4px; }
+.table-select--row span::after { transform: rotate(90deg); }
+.table-select--col {
+  width: 48px;
+  height: 10px;
+  padding: 4px 4px 0;
+  transform: translate(-50%, -100%);
+}
+.table-select--col span { width: 100%; border-radius: 4px 4px 0 0; }
+.table-select:is(:hover, :focus-visible, [aria-pressed=true]) { padding: 0; }
+.table-select:is(:hover, :focus-visible, [aria-pressed=true]) span { background: rgb(123 98 248 / 50%); }
+.table-select:is(:hover, :focus-visible, [aria-pressed=true]) span::after { opacity: 1; }
+
 .table-plus {
   position: fixed;
   z-index: 6;

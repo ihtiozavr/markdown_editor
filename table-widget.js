@@ -1,9 +1,10 @@
 // Adapted from https://pershmary.github.io/table-widget/ to the Markdown editor's table and history.
 function insertTableColumn(table, cell, offset){
- const index=cell.cellIndex+offset
+ const column=cell.cellIndex
+ const index=column+offset
  let first
  for(const row of table.rows){
-   const source=row.cells[cell.cellIndex]
+   const source=row.cells[column]
    const inserted=newCell(row.cells[0].localName,source?.getAttribute('align'))
    row.insertBefore(inserted,row.cells[index]||null)
    first??=inserted
@@ -28,11 +29,25 @@ function finishTableInsert(table, cell){
  position()
 }
 
-function tableToolbar(table, cell){
- const addRow=offset=>insertTableRow(table,Math.max(0,cell.parentElement.rowIndex+offset-1))
- floatingButton(floating,'Добавить столбец','e952',()=>insertTableColumn(table,cell,1))
+function tableToolbar(table, cell, selection){
+ const rowIndex=cell.parentElement.rowIndex
+ const addRow=offset=>insertTableRow(table,Math.max(0,(selection==='col'?table.rows.length-1:rowIndex)+offset-1))
+ const addColumn=offset=>insertTableColumn(table,selection==='row'?cell.parentElement.lastElementChild:cell,offset)
+ const removeLabel=selection==='row'?'Удалить строку':'Удалить столбец'
+ const removeIcon=selection==='row'?'e954':'e951'
+ const removeDisabled=selection==='row'?rowIndex===0:table.rows[0].cells.length===1
+ const removeSelection=()=>deleteTableSelection(table,cell,selection)
+ const cells=selection==='row'?[...cell.parentElement.cells]:
+   selection==='col'?Array.from(table.rows,row=>row.cells[cell.cellIndex]).filter(Boolean):null
+ floatingButton(floating,'Добавить столбец','e952',()=>addColumn(1))
  floatingButton(floating,'Добавить строку','e955',()=>addRow(1))
- widgetDeleteButton(floating,()=>deleteWidget(table),'Удалить таблицу')
+ let style
+ if(selection){
+   style=floatingButton(floating,'Стиль текста','eac9',()=>showTableTextStyle(style,cells))
+   const remove=floatingButton(floating,removeLabel,removeIcon,removeSelection)
+   remove.classList.add('tb__btn--delete')
+   remove.disabled=removeDisabled
+ }else widgetDeleteButton(floating,()=>deleteWidget(table),'Удалить таблицу')
  const more=floatingButton(floating,'Ещё','eab4',()=>{
    if(!openPopup(more,'table-menu'))return
    const list=document.createElement('div')
@@ -42,8 +57,8 @@ function tableToolbar(table, cell){
    popup.append(list)
    submenuItem(list,'Добавить столбец/строку','eadd','table-submenu',panel=>{
      for(const [label,icon,action] of [
-       ['Справа','eb1a',()=>insertTableColumn(table,cell,1)],
-       ['Слева','eb19',()=>insertTableColumn(table,cell,0)],
+       ['Справа','eb1a',()=>addColumn(1)],
+       ['Слева','eb19',()=>insertTableColumn(table,selection==='row'?cell.parentElement.cells[0]:cell,0)],
        ['Снизу','eb18',()=>addRow(1)],
        ['Сверху','eb17',()=>addRow(0)]
      ])toolbarMenuItem(panel,label,icon,action)
@@ -54,8 +69,10 @@ function tableToolbar(table, cell){
    arrow.setAttribute('aria-hidden','true')
    arrow.textContent='\ue9ab'
    insert.append(arrow)
-   toolbarMenuItem(list,'Стиль текста','eac9',()=>showTableTextStyle(more))
-   toolbarMenuItem(list,'Удалить','eb72',()=>deleteWidget(table)).classList.add('delete-widget')
+   toolbarMenuItem(list,'Стиль текста','eac9',()=>showTableTextStyle(style||more,cells))
+   const remove=toolbarMenuItem(list,'Удалить',selection?removeIcon:'eb72',selection?removeSelection:()=>deleteWidget(table))
+   remove.classList.add('delete-widget')
+   remove.disabled=!!selection&&removeDisabled
    button(popup,'Закрыть',null,closePopup).className='close-button close-button--external ui-menu__external-close'
    list.onpointerover=event=>{
      if(event.target.closest('.ui-menu__item:not(.submenu-trigger)'))closeToolbarSubmenu()
@@ -65,6 +82,89 @@ function tableToolbar(table, cell){
  })
  more.setAttribute('aria-controls',popup.id)
  more.setAttribute('aria-expanded','false')
+}
+
+function deleteTableSelection(table,cell,selection){
+ const rowIndex=cell.parentElement.rowIndex
+ const column=cell.cellIndex
+ if(selection==='row'){
+   if(rowIndex===0)return
+   table.deleteRow(rowIndex)
+ }else{
+   if(table.rows[0].cells.length===1)return
+   for(const row of table.rows)if(row.cells[column])row.deleteCell(column)
+ }
+ const row=table.rows[Math.min(rowIndex,table.rows.length-1)]
+ finishTableInsert(table,row.cells[Math.min(column,row.cells.length-1)])
+}
+
+let tableSelection=null
+const tableSelectionHighlight=document.createElement('div')
+tableSelectionHighlight.className='table-selection-highlight'
+document.body.append(tableSelectionHighlight)
+const tableSelectionButtons=[['row','Строка'],['col','Столбец']].map(([axis,label])=>{
+ const control=document.createElement('button')
+ control.type='button'
+ control.setAttribute('aria-label',label)
+ control.onclick=()=>{
+   if(tableSelection===axis){
+     placeCaret(widgetCell)
+     widget(selected,widgetCell)
+   }else{
+     getSelection().removeAllRanges()
+     widget(selected,widgetCell,axis)
+   }
+ }
+ control.className='table-select table-select--'+axis
+ control.tabIndex=-1
+ control.onmousedown=event=>event.preventDefault()
+ control.append(document.createElement('span'))
+ document.body.append(control)
+ return control
+})
+
+function hideTableSelection(){
+ tableSelectionHighlight.hidden=true
+ for(const control of tableSelectionButtons)control.hidden=true
+}
+hideTableSelection()
+
+function positionTableSelection(){
+ hideTableSelection()
+ if(mode!=='rich'||!widgetCell||!article.contains(widgetCell)||!textToolbar.hidden)return
+ const table=selected.getBoundingClientRect()
+ const cell=widgetCell.getBoundingClientRect()
+ const bounds=scrollbox.getBoundingClientRect()
+ const row=new DOMRect(table.left,cell.top,table.width,cell.height)
+ const col=new DOMRect(cell.left,table.top,cell.width,table.height)
+ const selection=tableSelection==='row'?row:tableSelection==='col'?col:null
+ const [rowButton,colButton]=tableSelectionButtons
+ const place=(control,x,y,active)=>{
+   if(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return
+   control.style.left=x+'px'
+   control.style.top=y+'px'
+   control.setAttribute('aria-pressed',String(active))
+   control.hidden=false
+ }
+ if(tableSelection==='row'||(!selection&&widgetCell.cellIndex===0)){
+   rowButton.style.height=Math.max(16,cell.height)+'px'
+   place(rowButton,row.left,row.top+row.height/2,tableSelection==='row')
+ }
+ if(tableSelection==='col'||(!selection&&widgetCell.parentElement.rowIndex===0)){
+   place(colButton,col.left+col.width/2,col.top,tableSelection==='col')
+ }
+ if(!selection)return
+ const left=Math.max(selection.left,bounds.left)
+ const right=Math.min(selection.right,bounds.right)
+ const top=Math.max(selection.top,bounds.top)
+ const bottom=Math.min(selection.bottom,bounds.bottom)
+ if(left<right&&top<bottom){
+   Object.assign(tableSelectionHighlight.style,{
+     left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'
+   })
+   tableSelectionHighlight.hidden=false
+ }
+ return selection
 }
 
 let hoveredTableCell=null
@@ -112,7 +212,27 @@ const STYLE_ICONS = {
   back: '<svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 0L7.5 1.25L2.5 6.5L7.5 11.75L6 13L0 6.50001L6 0Z" fill="#F47843"/></svg>',
   marker: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.2949 6.70508L11.7051 16.2959L11.0576 15.6484L9.11426 17.5928L8.80273 17.46L5.30273 15.96L4.62402 15.6689L7.85059 12.4414L6.99902 11.5898L16.5898 2L21.2949 6.70508ZM6.37598 15.3301L8.88574 16.4062L10.3506 14.9414L8.55762 13.1484L6.37598 15.3301ZM8.41406 11.5898L11.7051 14.8809L12.9395 13.6465L9.64844 10.3555L8.41406 11.5898ZM10.3555 9.64844L13.6465 12.9395L19.8809 6.70508L16.5898 3.41406L10.3555 9.64844Z" fill="currentColor"/><rect x="4" y="19" width="16" height="3" fill="none" stroke="black" stroke-opacity="0.15" stroke-width="0.4"/></svg>'
 };
-function showTableTextStyle(anchor) {
+const tableTextFormats = [
+  ['bold', 'strong', 'b,strong'],
+  ['italic', 'em', 'i,em'],
+  ['underline', 'u', 'u'],
+  ['strikeThrough', 's', 's,del,strike']
+];
+
+function tableCellsHaveFormat(cells, selector) {
+  let hasText = false;
+  for (const cell of cells) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.data.trim()) continue;
+      hasText = true;
+      if (!node.parentElement.closest(selector)) return false;
+    }
+  }
+  return hasText;
+}
+
+function showTableTextStyle(anchor, cells) {
   closePopup();
   if (!openPopup(anchor, 'table-style-popup')) return;
   const w = document.createElement('div');
@@ -196,7 +316,7 @@ function showTableTextStyle(anchor) {
     });
   });
   // B / I / U / S — переключатели. При открытии показывают фактический формат активного элемента.
-  const FMT = ['bold', 'italic', 'underline', 'strikeThrough'];
+  const FMT = tableTextFormats.map(([command]) => command);
   const fmtBtns = Array.from(w.querySelectorAll('.twin-fmt .twin-sq'));
   fmtBtns.forEach(function (b) {
     b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
@@ -206,11 +326,30 @@ function showTableTextStyle(anchor) {
     FMT.forEach(function (k, i) { f[k] = fmtBtns[i].getAttribute('aria-pressed') === 'true'; });
     return f;
   }
-  restore();
-  FMT.forEach((command, i) => fmtBtns[i].setAttribute('aria-pressed', String(document.queryCommandState(command))));
+  if (!cells) restore();
+  const initial = tableTextFormats.map(([command, , selector]) =>
+    cells ? tableCellsHaveFormat(cells, selector) : document.queryCommandState(command));
+  initial.forEach((active, i) => fmtBtns[i].setAttribute('aria-pressed', String(active)));
   w.querySelector('.twin-done').addEventListener('click', function () {
     const format = current();
     closePopup();
+    if (cells) {
+      tableTextFormats.forEach(([command, tag, selector], i) => {
+        if (initial[i] === format[command]) return;
+        for (const cell of cells) {
+          if (!cell.textContent.trim()) continue;
+          for (const element of cell.querySelectorAll(selector)) element.replaceWith(...element.childNodes);
+          if (format[command]) {
+            const wrapper = document.createElement(tag);
+            wrapper.append(...cell.childNodes);
+            cell.append(wrapper);
+          }
+        }
+      });
+      record();
+      position();
+      return;
+    }
     restore();
     document.execCommand('styleWithCSS', false, false);
     for (const command of FMT) {

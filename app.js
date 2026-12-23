@@ -533,6 +533,8 @@ function deselect(){
  }
  selected=null
  widgetCell=null
+ tableSelection=null
+ hideTableSelection()
  floating.hidden=true
  imageTools.hidden=true
  cellPlaceholder.hidden=true
@@ -541,7 +543,7 @@ function positionToolbar(bar, rect){
  const box = scrollbox.getBoundingClientRect()
  bar.hidden = rect.bottom <= box.top || rect.top >= box.bottom || rect.left >= box.right
  if(bar.hidden)return
- const gap = bar === textToolbar ? 10 : 9
+ const gap = bar === textToolbar || tableSelection ? 10 : 9
  const x = bar === textToolbar ? rect.left - bar.offsetWidth / 2 : rect.left
  const above = rect.top-bar.offsetHeight-gap
  const below = Math.min(rect.bottom+gap,box.bottom-bar.offsetHeight-4)
@@ -550,8 +552,9 @@ function positionToolbar(bar, rect){
 }
 function position(){
  updateEditingTools()
+ const tableSelectionRect=positionTableSelection()
  if(selected&&article.contains(selected)&&!selected.matches('.emoji')&&textToolbar.hidden){
-   positionToolbar(floating,selected.getBoundingClientRect())
+   positionToolbar(floating,tableSelectionRect||selected.getBoundingClientRect())
  }else floating.hidden=true
  positionWidgetHover()
  positionCellPlaceholder()
@@ -603,7 +606,7 @@ function positionWidgetHover(){
  }
 }
 function positionCellPlaceholder(){
- cellPlaceholder.hidden=floating.hidden||!widgetCell||!isEmptyBlock(widgetCell)
+ cellPlaceholder.hidden=floating.hidden||!!tableSelection||!widgetCell||!isEmptyBlock(widgetCell)
  if(cellPlaceholder.hidden)return
  const rect=widgetCell.getBoundingClientRect()
  const bounds=scrollbox.getBoundingClientRect()
@@ -613,7 +616,7 @@ function positionCellPlaceholder(){
  cellPlaceholder.style.maxWidth=Math.max(0,rect.width-16)+'px'
 }
 document.addEventListener('pointerover',event=>{
- if(event.target.closest('.table-plus'))return
+ if(event.target.closest('.table-plus,.table-select'))return
  if(!event.target.matches('article table')){
    const cell=event.target.closest('article :is(td,th)')
    if(cell!==hoveredTableCell){
@@ -690,11 +693,12 @@ function deleteWidget(element){
  record()
  position()
 }
-function widget(element, cell=null){
- if(selected===element&&widgetCell===cell)return
+function widget(element, cell=null, selection=null){
+ if(selected===element&&widgetCell===cell&&tableSelection===selection)return
  deselect()
  selected=element
  widgetCell=cell
+ tableSelection=selection
  element.classList.add('chosen')
  if(element.matches('.emoji')){
    position()
@@ -705,9 +709,9 @@ function widget(element, cell=null){
  floating.classList.toggle('table-widget-toolbar',element.matches('table'))
  const isLink=element.matches('a')
  floating.classList.toggle('link-widget-toolbar',isLink)
- floating.setAttribute('aria-label',isLink?'Гиперссылка':element.matches('table')?'Ячейка':'Виджет')
+ floating.setAttribute('aria-label',selection==='row'?'Строки':selection==='col'?'Столбцы':isLink?'Гиперссылка':element.matches('table')?'Ячейка':'Виджет')
  if(element.matches('table')){
-   tableToolbar(element,cell||element.rows[0].cells[0])
+   tableToolbar(element,cell||element.rows[0].cells[0],selection)
    position()
    return
  }
@@ -770,7 +774,7 @@ document.addEventListener('pointerdown',e=>{
    const trigger=popup.querySelector('.link-opening-trigger[aria-expanded=true]')
    if(trigger)trigger.click()
  }
- if(!e.target.closest('#floating,#popup,#tools,#text-toolbar,#quick-insert,#widget-handle,#image-tools,.table-plus')&&
+ if(!e.target.closest('#floating,#popup,#tools,#text-toolbar,#quick-insert,#widget-handle,#image-tools,.table-plus,.table-select')&&
     !(popupAnchor===selected&&selected?.contains(e.target))){
    deselect()
    if(!article.contains(e.target)){
@@ -1717,6 +1721,12 @@ document.onkeydown=e=>{
    if(opening){
      opening.click()
      opening.focus({preventScroll:true})
+     return
+   }
+   if(tableSelection){
+     const cell=widgetCell
+     placeCaret(cell)
+     widget(selected,cell)
      return
    }
    if(!popup.hidden&&popup.contains(document.activeElement))restore()
