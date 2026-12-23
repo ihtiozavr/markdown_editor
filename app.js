@@ -369,7 +369,7 @@ const header=BuilderHeader.mount($('header'),{
  onZoom:z=>{page.style.zoom=z/100;fit()},onRevision:versions,
  onEdit:startEditing,onSave:save,
  onUndo:()=>step(past,future),onRedo:()=>step(future,past),
- onClose:()=>leave(()=>{if(isEditing())display('view');else $('#files').showModal()})
+ onClose:()=>leave(()=>location.assign('./'))
 })
 function sync(){
  $('[data-bhd-cmd="undo"]')?.toggleAttribute('disabled',!past.length)
