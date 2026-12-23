@@ -5,7 +5,7 @@ const cellPlaceholder = $('#cell-placeholder')
 const markdownPreview = $('#markdown-preview')
 const name=new URLSearchParams(location.search).get('sample')==='release'?'Пример Markdown':'design_system'
 const key='saby-demo:'+name
-let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view', past=[],future=[],selected=null
+let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view-rich', past=[],future=[],selected=null
 const isEditing = (current = mode) => current === 'md' || current === 'rich'
 const icons={'Маркированный список':'e6c7','Нумерованный список':'e6c8','Чек-лист':'e76f','Гиперссылка':'e6a7','Изображение':'e9a3','Таблица':'e958','Эмодзи':'e9a7','Блок кода':'ea88','Инфоблок':'e64b','Цитата':'quote','Инлайн-иконка':'e9a7'}
 const toolbarIcons = {
@@ -322,7 +322,7 @@ function revisionDate(){
 }
 function startEditing(){
  draft=localStorage.getItem(key+':draft')??saved
- display('md')
+ display('rich')
  return false
 }
 function saveDraft(){
@@ -432,8 +432,8 @@ function display(next){
  const center=$('.bhd__center')
  center.innerHTML='<div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление документа"></div>'
  const views=edit
-   ? [['md','Markdown','ea88'],['rich','БТР','eab9']]
-   : [['view','Markdown','ea88'],['view-rich','Предпросмотр','eab9']]
+   ? [['rich','БТР','eab9'],['md','Markdown','ea88']]
+   : [['view-rich','Предпросмотр','eab9'],['view','Markdown','ea88']]
  for(const [id,title,icon] of views){
    const b=button(center.firstChild,title,icon,()=>{
      if(mode===id)return
@@ -1824,5 +1824,5 @@ article.onpaste=e=>{
 }
 document.execCommand('defaultParagraphSeparator',false,'p')
 const linkedHeading = /^#heading-(\d+)$/.exec(location.hash)
-display('view')
+display(linkedHeading ? 'view' : 'view-rich')
 if (linkedHeading) jumpToMarkdownHeading(markdownPreview, Number(linkedHeading[1]))
