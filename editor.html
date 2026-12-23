@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown · SabyDocs</title>
+<link rel="stylesheet" href="kit/fonts/fonts.css">
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/components/button/button.css">
+<link rel="stylesheet" href="kit/components/tumbler/tumbler.css">
+<link rel="stylesheet" href="kit/components/close-button/close-button.css">
+<link rel="stylesheet" href="kit/components/builder-header/builder-header.css">
+<link rel="stylesheet" href="kit/components/toolbar/toolbar.css">
+<link rel="stylesheet" href="kit/components/menu/menu.css">
+<link rel="stylesheet" href="style.css?v=view-toggle">
+<link rel="stylesheet" href="table-widget.css">
+<body>
+<header></header>
+<main>
+<nav aria-label="Оглавление">
+<div id="outline-marks" aria-hidden="true"></div>
+<div id="outline-panel">
+<div class="outline-header">
+<span class="outline-title">Оглавление</span>
+<button type="button" id="outline-collapse" title="Свернуть неактивные" aria-label="Свернуть неактивные"><i aria-hidden="true">&#xe961;</i></button>
+<button type="button" id="outline-pin" title="Закрепить панель" aria-label="Закрепить панель"><i aria-hidden="true">&#xebfb;</i></button>
+</div>
+<div id="outline-list"></div>
+</div>
+</nav>
+<section>
+<div id="tools" hidden></div>
+<div id="scroll">
+<div id="page">
+<div id="markdown-preview" class="raw"></div>
+<textarea hidden aria-label="Markdown" spellcheck="false"></textarea>
+<article hidden contenteditable="true" role="textbox" aria-label="БТР" spellcheck="false"></article>
+</div></div></section>
+<aside></aside>
+</main>
+<div id="popup" class="ui-menu" hidden></div>
+<div id="text-toolbar" class="tb tb--style-info" role="toolbar" aria-label="Форматирование текста" hidden></div>
+<div id="quick-insert" role="toolbar" aria-label="Вставка в пустой строке" hidden></div>
+<div id="floating" class="tb tb--style-info" role="toolbar" aria-label="Виджет" hidden></div>
+<div id="image-tools" role="toolbar" aria-label="Быстрые действия с изображением" hidden></div>
+<button id="widget-handle" type="button" class="widget-handle" aria-label="Меню виджета" aria-controls="popup" aria-expanded="false" title="Меню виджета" hidden><i aria-hidden="true">&#xeba3;</i></button>
+<span id="cell-placeholder" aria-hidden="true" hidden>Введите текст</span>
+<div role="status" aria-atomic="true"><div id="notice" hidden></div></div>
+<dialog><h3>Сохранить изменения?</h3><button value="cancel">Отмена</button><button value="discard">Не сохранять</button><button value="save">Сохранить</button></dialog>
+<dialog id="files"><h3>Документы</h3><a href="?sample=design">design_system.md</a><a href="?sample=release">Пример Markdown.md</a><form method="dialog"><button>Вернуться</button></form></dialog>
+<script src="kit/components/builder-header/builder-header.js"></script>
+<script src="kit/marked.umd.js"></script><script src="kit/purify.js"></script>
+<script src="kit/turndown.js"></script><script src="kit/gfm.js"></script>
+<script src="samples.js"></script><script src="editor.js?v=table-widget"></script><script src="table-widget.js"></script><script src="app.js?v=table-widget"></script>
+</body></html>
