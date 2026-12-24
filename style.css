@@ -1,7 +1,8 @@
 *{box-sizing:border-box;scrollbar-width:none}
 *::-webkit-scrollbar{display:none}
 [hidden]{display:none!important}
-body{margin:0;height:100dvh;background:#f8f8f8;font:14px Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+html{overflow:auto}
+body{margin:0;width:1600px;height:900px;background:#f8f8f8;font:14px Inter,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 body.edit{background:#eae9ee}
 button,select{font:inherit;background:none;border:0;color:inherit;cursor:pointer;border-radius:6px}
 button:disabled{cursor:default}
