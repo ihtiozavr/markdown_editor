@@ -217,7 +217,6 @@ body:has(.table-select[aria-pressed=true]:not([hidden])) article { caret-color: 
 }
 :is(.rich-mode,.preview-mode) article table :is(th,td):last-child { border-right: 0; }
 :is(.rich-mode,.preview-mode) article table > :last-child > tr:last-child > * { border-bottom: 0; }
-:is(.rich-mode,.preview-mode) article table thead th { background: #f8f8f8; }
 
 #floating.table-widget-toolbar {
   padding: 2px;
