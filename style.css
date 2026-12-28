@@ -24,8 +24,9 @@ i[aria-hidden="true"]{font:24px cbuc-icons24;display:inline-block;vertical-align
  text-align:center;
  line-height:24px
 }
-main{position:relative;display:flex;min-height:0;flex:1;--rail-width:54px}
+main{position:relative;display:flex;min-height:0;flex:1;--rail-width:54px;--tools-height:40px}
 section{min-width:0;flex:1;background:white;border-radius:8px 8px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.preview-mode section::before{content:"";flex:0 0 var(--tools-height)}
 #scroll{overflow:auto;flex:1;overscroll-behavior:contain}
 #page{width:min(800px,90%);margin:auto;padding:50px 0 100px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 textarea{field-sizing:content;display:block;width:100%;min-height:calc(100dvh - 158px);border:0;outline:none;overflow:hidden;resize:none;font:inherit;color:black;background:white;padding:0}
@@ -115,7 +116,7 @@ nav:not(.is-empty,[data-dismissed]):is(:hover,:focus-within) #outline-panel{visi
 .outline-link{right:4px;top:50%;transform:translateY(-50%);opacity:0;color:var(--text-label_contrast_text-color)}
 .outline-row:is(:hover,:focus-within) .outline-link{opacity:1}
 .outline-link:hover{color:var(--text-link_text-color)}
-#tools{--tool-gap:10px;display:flex;align-items:center;gap:var(--tool-gap);background:#f9f9fa;color:#656c87;padding:0 16px;min-height:40px;overflow-x:auto}
+#tools{--tool-gap:10px;display:flex;align-items:center;gap:var(--tool-gap);background:#f9f9fa;color:#656c87;padding:0 16px;min-height:var(--tools-height);overflow-x:auto}
 #tools .style-trigger{display:flex;width:150px;justify-content:space-between;padding:0 6px 0 0;height:30px;color:var(--text-text-color);border-radius:0;background:url(imgLine1.svg) bottom left no-repeat;white-space:nowrap;overflow:hidden}
 .style-trigger::after{content:"";width:6px;height:6px;border-right:1px solid var(--icon-label_icon-color);border-bottom:1px solid var(--icon-label_icon-color);rotate:45deg;margin-top:-3px}
 aside button:not(.help):hover,aside button[aria-expanded=true]{background:var(--background-background-color)}
