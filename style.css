@@ -194,7 +194,6 @@ aside{order:2;width:var(--rail-width)}
 aside button{width:32px;height:32px;padding:0;border:0;border-radius:100px;margin-bottom:6px}
 aside button > i{display:block;width:24px;height:24px;line-height:23px;text-align:center}
 aside .help > img{display:block}
-.rich-mode aside > [aria-label="Открыть меню"]{margin:8px 0 10px}
 aside button:not(.help):hover,aside button[aria-expanded=true]{background:#f8f8f8}
 body:not(.edit) aside button:not(.help):hover{background:#eee}
 .bhd__pill.bhd__pill--save{padding:0 12px;gap:4px}
