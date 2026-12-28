@@ -334,13 +334,13 @@ function revisionDate(){
 }
 function startEditing(){
  draft=localStorage.getItem(key+':draft')??saved
- display('rich')
+ display(mode==='view-rich'?'rich':'md')
  return false
 }
 function saveDraft(){
  localStorage.setItem(key+':draft',draft)
  draft=saved
- display('view')
+ display(mode==='rich'?'view-rich':'view')
 }
 function versions(){notice(localStorage.getItem(key+':date')||'Исходная версия документа')}
 function save(){
@@ -350,7 +350,7 @@ function save(){
    saved=draft
  }
  localStorage.removeItem(key+':draft')
- display('view');return false
+ display(mode==='rich'?'view-rich':'view');return false
 }
 function leave(done){
  if(saved===draft)return done()
