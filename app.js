@@ -444,6 +444,7 @@ function display(next){
  document.body.classList.toggle('rich-mode', rich)
  document.body.classList.toggle('preview-mode', next==='view-rich')
  const center=$('.bhd__center')
+ $('.bhd__zoom').before(center)
  center.innerHTML='<div class="tumbler tumbler--size-m" role="radiogroup" aria-label="Представление документа"></div>'
  const views=edit
    ? [['rich','БТР','e764'],['md','Markdown','ea88']]
