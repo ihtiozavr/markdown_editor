@@ -459,12 +459,10 @@ function display(next){
    b.firstChild.className='tumbler__icon'
  }
  const side=$('aside');side.replaceChildren()
- if(!edit){
-   button(side,'Копировать ссылку','e6a7',copy)
-   button(side,'Скачать','e628',download)
-   button(side,'Доступ','e654',()=>notice('Файл доступен только на этом устройстве'))
-   button(side,'Изменения','e9c3',versions)
- }
+ button(side,'Копировать ссылку','e6a7',copy)
+ button(side,'Скачать','e628',download)
+ button(side,'Доступ','e654',()=>notice('Файл доступен только на этом устройстве'))
+ button(side,'Изменения','e9c3',versions)
  const more = button(side,'Открыть меню','e9d9',e=>menu(e.currentTarget))
  more.setAttribute('aria-expanded','false')
  more.setAttribute('aria-controls',popup.id)
