@@ -12,16 +12,20 @@
 <style>
   body {
     margin: 0;
-    width: 1600px;
-    height: 900px;
     background: #f6f6f6;
   }
 
   .disk-registry {
-    position: relative;
+    width: 1600px;
+    height: 900px;
   }
 
-  .disk-registry img {
+  .registry-preview {
+    position: relative;
+    width: 100%;
+  }
+
+  .registry-preview img {
     display: block;
     width: 100%;
     height: auto;
@@ -43,8 +47,10 @@
 </head>
 <body>
 <main class="disk-registry">
-  <img src="disk-registry.png" alt="Реестр документов на Диске Saby" width="2048" height="1013">
-  <a class="markdown-document" href="editor.html" aria-label="Открыть design_system 1.md"></a>
+  <div class="registry-preview">
+    <img src="disk-registry.png" alt="Реестр документов на Диске Saby" width="2048" height="1013">
+    <a class="markdown-document" href="editor.html" aria-label="Открыть design_system 1.md"></a>
+  </div>
 </main>
 </body>
 </html>
