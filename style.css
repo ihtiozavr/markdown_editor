@@ -180,6 +180,11 @@ aside .help:hover{background:var(--background-info_hover_background-color)}
 #tools .style-trigger{height:28px}
 #tools button:not(.style-trigger):enabled:hover{background:var(--tool-hover)}
 #tools button:not(.style-trigger):enabled:is(:active,[aria-pressed=true]){background:var(--tool-pressed)}
+body.rich-mode #tools button:not(.style-trigger):enabled[aria-pressed=true]{
+ background:#fff;
+ box-shadow:inset 0 0 0 1px #eaeaea;
+ color:var(--icon-secondary_icon-color,#656c87)
+}
 #tools .toolbar-menu-trigger{color:#656c87}
 #tools .toolbar-menu-trigger:hover{color:#1e5391}
 #tools .group-divider{position:relative;margin-inline-start:calc(var(--tool-gap) + 1px)}
