@@ -16,26 +16,22 @@
   }
 
   .disk-registry {
+    position: relative;
     width: 1600px;
     height: 900px;
   }
 
-  .registry-preview {
-    position: relative;
-    width: 100%;
-  }
-
-  .registry-preview img {
+  .disk-registry img {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
   }
 
   .markdown-document {
     position: absolute;
-    inset: 21.62% auto auto 36.87%;
-    width: 9.72%;
-    height: 25.47%;
+    inset: 198px auto auto 608px;
+    width: 182px;
+    height: 234px;
     border-radius: 4%;
   }
 
@@ -47,10 +43,8 @@
 </head>
 <body>
 <main class="disk-registry">
-  <div class="registry-preview">
-    <img src="disk-registry.png" alt="Реестр документов на Диске Saby" width="2048" height="1013">
-    <a class="markdown-document" href="editor.html" aria-label="Открыть design_system 1.md"></a>
-  </div>
+  <img src="disk-registry.png" alt="Реестр документов на Диске Saby" width="1600" height="900">
+  <a class="markdown-document" href="editor.html" aria-label="Открыть design_system 1.md"></a>
 </main>
 </body>
 </html>
