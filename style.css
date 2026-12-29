@@ -44,6 +44,7 @@ article h3{margin-block:22px 8px}
 article h4{margin-block:18px 6px}
 article h5{margin-block:14px 6px}
 article>:first-child{margin-top:0}
+article>:is(p:has(>img:only-child),table,.html-widget,pre,blockquote,hr){margin-block:12px}
 article :is(h1,h2,h3,h4,h5),.style-choice:not(.p){font-weight:600}
 .style-choice:not(.p){line-height:1.16}
 article h1,.style-choice.h1{font-size:var(--font-font-size-font-size_7xl)}
