@@ -363,7 +363,7 @@ const header=BuilderHeader.mount($('header'),{
  onZoom:z=>{page.style.zoom=z/100;fit()},onRevision:versions,
  onEdit:startEditing,onSave:save,
  onUndo:()=>step(past,future),onRedo:()=>step(future,past),
- onClose:()=>isEditing()?save():location.assign('./')
+ onClose:()=>isEditing()?save():location.assign('index.html')
 })
 function sync(){
  $('[data-bhd-cmd="undo"]')?.toggleAttribute('disabled',!past.length)
