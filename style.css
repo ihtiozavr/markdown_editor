@@ -745,9 +745,17 @@ article p:has(>br:only-child),article :is(th,td):has(>br:only-child){min-height:
 .rich-mode article > .html-widget{
  width: min(280px, 100%);
  min-height: 150px;
+ display: grid;
+ place-items: center;
+ background: var(--background-unaccented_background-color);
  box-sizing: border-box;
  border-radius: 2px;
  cursor: pointer;
+}
+.rich-mode article > .html-widget::before{
+ content: "\e9a2" / "";
+ font: 32px cbuc-icons24;
+ color: var(--icon-label_icon-color);
 }
 .rich-mode article > .html-widget:is(.chosen,:hover,:focus-visible){
  outline: 1px solid var(--border-info_border-color);
@@ -779,7 +787,10 @@ article p:has(>br:only-child),article :is(th,td):has(>br:only-child){min-height:
 .html-code-fields textarea{
  display: block;
  width: 100%;
- height: min(196px, 45vh);
+ field-sizing: fixed;
+ min-height: 0;
+ height: clamp(0px, calc(100dvh - 108px), 196px);
+ overflow: auto;
  box-sizing: border-box;
  padding: 4px 0;
  border: 0;

@@ -739,7 +739,7 @@ function widget(element, cell=null, selection=null){
  const isHtml=element.matches('.html-widget')
  if(isHtml){
    widgetPreview(floating,'Переместить','eba3').classList.add('widget-handle')
-   floatingButton(floating,'Настройки','e9a9',()=>showHtmlEditor(element))
+   floatingButton(floating,'Настройки','e75d',()=>showHtmlEditor(element))
  }
  if(element.matches('img')){
    const handle=floatingButton(floating,'Меню виджета','eba3',event=>showWidgetMenu(event.currentTarget,element))
