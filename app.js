@@ -358,24 +358,12 @@ function save(){
  localStorage.removeItem(key+':draft')
  display(mode==='rich'?'view-rich':'view');return false
 }
-function leave(done){
- if(saved===draft)return done()
- const dialog=$('dialog')
- dialog.onclick=e=>{
-   if(!e.target.matches('button'))return
-   dialog.close()
-   if(e.target.value==='cancel')return
-   if(e.target.value==='save')save()
-   draft=saved;done()
- }
- dialog.showModal()
-}
 const header=BuilderHeader.mount($('header'),{
  title:name,icon:'ECA7',devices:false,history:{undo:false,redo:false},zoomMin:50,zoomMax:200,
  onZoom:z=>{page.style.zoom=z/100;fit()},onRevision:versions,
  onEdit:startEditing,onSave:save,
  onUndo:()=>step(past,future),onRedo:()=>step(future,past),
- onClose:()=>leave(()=>location.assign('./'))
+ onClose:()=>isEditing()?save():location.assign('./')
 })
 function sync(){
  $('[data-bhd-cmd="undo"]')?.toggleAttribute('disabled',!past.length)
@@ -755,8 +743,11 @@ function widget(element, cell=null, selection=null){
    preview('Скопировать код','e6a7')
  }
  widgetDeleteButton(floating,()=>deleteWidget(element))
- if(element.matches('img')||isHtml){
-   const more=floatingButton(floating,'Открыть меню','eab4',event=>showWidgetMenu(event.currentTarget,element,!isHtml))
+ if(isHtml){
+   const more=floatingButton(floating,'Ещё','eab4',()=>{})
+   more.dataset.htmlWidgetMore=''
+ }else if(element.matches('img')){
+   const more=floatingButton(floating,'Открыть меню','eab4',event=>showWidgetMenu(event.currentTarget,element,true))
    more.setAttribute('aria-controls',popup.id)
    more.setAttribute('aria-expanded','false')
  }
@@ -781,10 +772,14 @@ article.onclick=e=>{
    if(element.matches('.emoji'))showEmojiWidgetPicker(element)
  }
 }
+article.addEventListener('mousedown',e=>{
+ if(mode==='rich'&&e.target.closest('.html-widget'))e.preventDefault()
+})
 for(const bar of [tools,floating,textToolbar,quickInsert,imageTools,widgetHandle]){
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
 }
 document.addEventListener('pointerdown',e=>{
+ if(e.target.closest('[data-html-widget-more]'))return
  if(!popup.hidden&&!e.target.closest('.link-opening-menu,.link-opening-trigger')){
    const trigger=popup.querySelector('.link-opening-trigger[aria-expanded=true]')
    if(trigger)trigger.click()
@@ -1078,7 +1073,25 @@ function updateEditingTools(){
 function syncSelection(){
  const selection=getSelection()
  if(mode!=='rich'||titleFocused||!selection.rangeCount||!article.contains(selection.anchorNode)||!article.contains(selection.focusNode))return
- range=selection.getRangeAt(0).cloneRange()
+ const next=selection.getRangeAt(0)
+ const html=editorElement(next.startContainer)?.closest('.html-widget')
+ if(next.collapsed&&html){
+   focusHtmlWidget(html)
+   return
+ }
+ if(next.collapsed&&next.startContainer===article){
+   const before=article.childNodes[next.startOffset-1]
+   const after=article.childNodes[next.startOffset]
+   const widgetAtCaret=[before,after].find(node=>node?.nodeType===Node.ELEMENT_NODE&&node.matches('.html-widget'))
+   if(widgetAtCaret){
+     const forward=range&&article.contains(range.startContainer)
+       ? range.comparePoint(article,next.startOffset)>=0
+       : widgetAtCaret===before
+     movePastHtmlWidget(widgetAtCaret,forward)
+     return
+   }
+ }
+ range=next.cloneRange()
  const element=cursorElement()
  const table=element.closest('table')
  const pre=element.closest('pre')
@@ -1276,12 +1289,25 @@ function newCell(tag,align){
  return cell
 }
 function focusHtmlWidget(node){
- const caret=document.createRange()
- caret.setStartBefore(node)
- caret.collapse(true)
- selectRange(caret)
  node.focus({preventScroll:true})
+ getSelection().removeAllRanges()
+ range=null
  widget(node)
+ position()
+}
+
+function movePastHtmlWidget(node,forward){
+ const property=forward?'nextElementSibling':'previousElementSibling'
+ let target=node[property]
+ while(target?.matches('.html-widget,hr,.document-title,p:has(> img:only-child)'))target=target[property]
+ if(!target){
+   target=blankParagraph()
+   node[forward?'after':'before'](target)
+ }
+ deselect()
+ placeCaret(target,!forward)
+ target.scrollIntoView({block:'nearest'})
+ position()
 }
 
 function insertHtmlWidget(){
@@ -1812,7 +1838,6 @@ function positionToolbarSubmenu(){
  panel.style.top = Math.max(8, Math.min(top, innerHeight - panel.offsetHeight - 8)) + 'px'
 }
 document.onkeydown=e=>{
- if(document.querySelector('dialog[open]'))return
  if(e.key==='Escape'){
    if(!popup.hidden&&popup.classList.contains('html-editor')){
      const node=popupAnchor
@@ -1854,6 +1879,11 @@ document.onkeydown=e=>{
    placeCaret(body)
    syncSelection()
    body.scrollIntoView({block:'nearest'})
+   return
+ }
+ if(mode==='rich'&&e.target.matches('.html-widget')&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){
+   e.preventDefault()
+   movePastHtmlWidget(e.target,e.key==='ArrowRight'||e.key==='ArrowDown')
    return
  }
  if(mode==='rich'&&article.contains(e.target)&&!e.target.matches('.document-title')){

@@ -127,16 +127,14 @@ aside .help:hover{background:var(--background-info_hover_background-color)}
 #popup .ui-menu__item i{color:var(--icon-label_icon-color)}
 #popup .ui-menu__item:is(:disabled,.is-placeholder){color:var(--text-unaccented_text-color);background:none}
 #popup .group-start{margin-top:9px;box-shadow:0 -1px 0 #f0f0f0}
-dialog,#notice{background:white;box-shadow:0 2px 16px #22243c30;border-radius:10px;border:none;padding:8px;overflow:auto;max-height:80vh}
+#notice{background:white;box-shadow:0 2px 16px #22243c30;border-radius:10px;border:none;padding:8px;overflow:auto;max-height:80vh}
 #notice{bottom:24px;left:50%;translate:-50%;background:#343951;color:white;padding:12px 20px}
 #notice.notice-side{left:auto;right:clamp(12px,5vw,62px);translate:none;max-width:min(320px,calc(100vw - 24px));z-index:6}
-dialog button{padding:10px;color:#245d9c}
-dialog::backdrop{background:#30394a33}
 @media(max-width:1050px){.bhd .bhd__revision{display:none}}
 @media(max-width:800px){.bhd .bhd__zoom{display:none}main{--rail-width:40px}aside,nav{width:40px}#tools{padding:0 4px}#page{padding-top:30px}}
 @media(max-width:600px){.bhd .bhd__history,.bhd__title-icon{display:none}header.bhd{padding:0 3px 0 8px}.bhd .bhd__actions{gap:2px}.bhd__title{font-size:13px}.bhd__pill.btn{min-width:0}nav{width:22px}#outline-marks{margin-left:4px}#tools .style-trigger{width:115px}#page{font-size:14px}}
 #files a{display:block;padding:12px}
-#files,dialog{padding:18px}
+#files{padding:18px}
 #tools .toolbar-menu-trigger{position:sticky;right:0;background:#f8f8f8}
 #tools{padding-right:0}
 @media(max-width:1020px){
