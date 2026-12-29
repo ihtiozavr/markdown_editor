@@ -741,3 +741,54 @@ article pre[data-line-numbers]::before{
 }
 article pre code{padding:0}
 article p:has(>br:only-child),article :is(th,td):has(>br:only-child){min-height:1.25em}
+
+.rich-mode article > .html-widget{
+ width: min(280px, 100%);
+ min-height: 150px;
+ box-sizing: border-box;
+ border-radius: 2px;
+ cursor: pointer;
+}
+.rich-mode article > .html-widget:is(.chosen,:hover,:focus-visible){
+ outline: 1px solid var(--border-info_border-color);
+}
+#popup.html-editor{
+ width: min(350px, calc(100vw - 16px));
+}
+#popup.html-editor-expanded{
+ width: min(640px, calc(100vw - 16px));
+}
+.html-code-fields{
+ padding: 8px 12px;
+}
+.html-code-heading{
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ min-height: 28px;
+ font-size: 13px;
+ font-weight: 600;
+}
+.widget-form .html-code-heading label{
+ display: block;
+ color: var(--text-text-color);
+}
+.html-code-heading button{
+ color: var(--icon-secondary_icon-color);
+}
+.html-code-fields textarea{
+ display: block;
+ width: 100%;
+ height: min(196px, 45vh);
+ box-sizing: border-box;
+ padding: 4px 0;
+ border: 0;
+ border-block: 1px solid #d5dbe4;
+ background: transparent;
+ color: var(--text-text-color);
+ font: inherit;
+ resize: none;
+}
+.html-editor-expanded textarea{
+ height: min(420px, 60vh);
+}

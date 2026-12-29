@@ -114,6 +114,29 @@ function renderToken(token,raw=token.raw){
  return node
 }
 
+const htmlWidgetMarker = /^<!-- saby-html:([A-Za-z0-9._!~*'()%]*) -->$/
+
+function htmlWidget(code=''){
+ const node=document.createElement('div')
+ node.className='html-widget'
+ node.contentEditable='false'
+ node.tabIndex=0
+ node.setAttribute('aria-label','HTML-виджет')
+ node.dataset.htmlCode=code
+ return node
+}
+
+function readHtmlWidget(raw){
+ const marker=raw.match(htmlWidgetMarker)
+ if(!marker)return null
+ try{
+   const code=JSON.parse(decodeURIComponent(marker[1]))
+   return typeof code==='string'?htmlWidget(code):null
+ }catch{
+   return null
+ }
+}
+
 function renderRich(md, editable=true){
  article.replaceChildren()
  originals.clear()
@@ -143,7 +166,11 @@ function renderRich(md, editable=true){
    })
    const plain=hasHtml||['raw','def'].includes(token.type)||token.depth>5||
       (token.type!=='code'&&/\[\^|\$[^$\n]+\$/.test(raw))
-   if(plain){
+   const widget=token.type==='html'&&readHtmlWidget(raw)
+   if(widget){
+     if(!editable)continue
+     node=widget
+   }else if(plain){
      node.className='raw'
      node.textContent=raw
    }else{
@@ -188,7 +215,10 @@ function richText(){
      paragraph.textContent = el.data
      text = converter.turndown(paragraph)
    }
-   else if(el.matches('.document-title')){
+   else if(el.matches('.html-widget')){
+     const code=encodeURIComponent(JSON.stringify(el.dataset.htmlCode)).replaceAll('-','%2D')
+     text='<!-- saby-html:'+code+' -->'
+   }else if(el.matches('.document-title')){
      const title=el.value.trim().replace(/[\\`*_[\]<>#~&!]/g,'\\$&')
      text=el.value===orig?.value?orig.raw:('# '+title).trimEnd()
    }
