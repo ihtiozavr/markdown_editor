@@ -2,7 +2,6 @@ const tools=$('#tools'), popup=$('#popup'), floating=$('#floating')
 const textToolbar = $('#text-toolbar'), quickInsert = $('#quick-insert')
 const widgetHandle = $('#widget-handle'), imageTools = $('#image-tools')
 const cellPlaceholder = $('#cell-placeholder')
-const markdownPreview = $('#markdown-preview')
 const name=new URLSearchParams(location.search).get('sample')==='release'?'Пример Markdown':'design_system'
 const key='saby-demo:'+name
 let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view-rich', past=[],future=[],selected=null
@@ -361,7 +360,7 @@ function save(){
 }
 const header=BuilderHeader.mount($('header'),{
  title:name,icon:'ECA7',devices:false,history:{undo:false,redo:false},zoomMin:50,zoomMax:200,
- onZoom:z=>{page.style.zoom=z/100;fit()},onRevision:versions,
+ onZoom:z=>{page.style.zoom=z/100;fit();measureMarkdownOutline();highlight()},onRevision:versions,
  onEdit:startEditing,onSave:save,
  onUndo:()=>step(past,future),onRedo:()=>step(future,past),
  onClose:()=>isEditing()?save():location.assign('index.html')
@@ -378,7 +377,11 @@ function change(text){
 function record(){
  change(mode==='rich'?richText():source.value)
  if(mode==='rich')outline()
- else fit()
+ else {
+   fit()
+   outlineTarget = null
+   renderRich(source.value, false, source)
+ }
 }
 function step(from,to){
  if(!from.length)return
@@ -423,12 +426,20 @@ function paint(){
    else{
      source.value=draft
      fit()
-     source.focus()
+     source.focus({preventScroll:true})
    }
-   outline()
+   const view = mode === 'view' ? markdownPreview : source
+   renderRich(view === source ? source.value : draft, false, view)
  }
 }
 function display(next){
+ const position = scrollbox.scrollTop
+ const previousMarkdown = mode === 'md' || mode === 'view'
+ const nextMarkdown = next === 'md' || next === 'view'
+ const section = position && previousMarkdown !== nextMarkdown
+   ? outlineItems.find(({row}) => row.classList.contains('current'))
+   : null
+ const headingIndex = section?.headingIndex
  range=null;tools.querySelectorAll('.active').forEach(b=>b.classList.remove('active'))
  const edit=isEditing(next),rich=next==='rich'
  mode=next
@@ -464,7 +475,12 @@ function display(next){
  button(side,'Помощь',null,()=>notice(edit?'Глаз — БТР, скобки — Markdown. Выделите текст, чтобы открыть форматирование.':'Нажмите «Изменить», чтобы открыть БТР'))
  side.lastChild.innerHTML='<img alt="" src="imgContainer.svg">';side.lastChild.className='help'
  tools.hidden=!rich
- paint();sync();scrollbox.scrollTop=0
+ outlineTarget = null
+ paint();sync()
+ const target = outlineItems.find(item => item.headingIndex === headingIndex)
+ if (target) jumpToHeading(target)
+ else scrollbox.scrollTop = position
+ highlight()
 }
 let range
 let widgetCell
@@ -1987,4 +2003,4 @@ article.onpaste=e=>{
 document.execCommand('defaultParagraphSeparator',false,'p')
 const linkedHeading = /^#heading-(\d+)$/.exec(location.hash)
 display(linkedHeading ? 'view' : 'view-rich')
-if (linkedHeading) jumpToMarkdownHeading(markdownPreview, Number(linkedHeading[1]))
+if (linkedHeading) jumpToMarkdownHeading(Number(linkedHeading[1]))

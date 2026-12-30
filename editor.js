@@ -1,5 +1,7 @@
 const $=s=>document.querySelector(s)
 const article=$('article'), source=$('textarea'), page=$('#page'), scrollbox=$('#scroll')
+const markdownPreview = $('#markdown-preview')
+const outlineHeadingSelector = '.document-title,h1,h2,h3,h4,h5'
 const converter=new TurndownService({headingStyle:'atx',bulletListMarker:'-',emDelimiter:'*',codeBlockStyle:'fenced'})
 converter.use(turndownPluginGfm.gfm)
 const htmlAttributeEntities = {'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;','|':'&#124;','$':'&#36;','[':'&#91;'}
@@ -149,11 +151,12 @@ function readHtmlWidget(raw){
 
 const frontMatter=/^---\n[\s\S]*?\n---(?=\n|$)/
 
-function renderRich(md, editable=true){
+function renderRich(md, editable=true, sourceView){
  article.replaceChildren()
  originals.clear()
  prefix=''
  // Keep front matter, HTML groups and footnotes as editable source.
+ if (sourceView) md = md.replace(/\r\n?/g, '\n')
  const parts=md.split(/(^<details\b[^>]*>[\s\S]*?<\/details>|^\[\^[^\]]+\]:[^\n]*)/gim)
  const yaml=parts[0].match(frontMatter)?.[0]
  if(yaml)parts[0]=parts[0].slice(yaml.length)
@@ -164,7 +167,11 @@ function renderRich(md, editable=true){
  })
  let last
  let atDocumentStart=true
+ let line = 0
+ const sourceHeadings = new Map()
  for(const token of blocks){
+   const startLine = line
+   line += token.raw.split('\n').length - 1
    const raw=token.raw.replace(/\n+$/,'')
    if(token.type==='space'||!raw){
      if(last)last.after+=token.raw
@@ -206,6 +213,7 @@ function renderRich(md, editable=true){
    if(last)last.next=node
    last={raw,after:token.raw.slice(raw.length),html:node.innerHTML,tag:node.tagName,value:node.value}
    originals.set(node,last)
+   if (sourceView) mapSourceHeadings(node, token, startLine, sourceHeadings)
  }
  if(!article.childNodes.length)article.append(blankParagraph())
  if(!editable){
@@ -216,7 +224,7 @@ function renderRich(md, editable=true){
      link.setAttribute('aria-disabled','true')
    }
  }
- outline()
+ outline(sourceView, sourceHeadings)
 }
 function richText(){
  let result=prefix
@@ -285,11 +293,93 @@ const outlineMarks = $('#outline-marks')
 const outlineItems = []
 let outlineTarget
 
-function outline(){
- const headings = article.hidden ? [] : [...article.querySelectorAll(':is(h1,h2,h3,h4,h5):not(.document-title)')]
- const titleOffset = Number(!!article.querySelector('.document-title'))
- outlinePanel.classList.toggle('is-empty', !headings.length)
- if (headings.length) outlinePanel.tabIndex = 0
+// Container tokens strip quote and list markers, but keep the original line breaks.
+function mapSourceHeadings(node, token, startLine, positions){
+ if (node.matches(outlineHeadingSelector)) {
+   positions.set(node, startLine)
+   return
+ }
+ const headings = [...node.querySelectorAll(outlineHeadingSelector)]
+ if (!headings.length) return
+
+ const lines = token.raw.split('\n')
+ let cursor = 0
+ marked.walkTokens([token], part => {
+   if (!headings.length || !['heading', 'code', 'paragraph', 'table', 'hr'].includes(part.type)) return
+   const firstLine = part.raw.split('\n', 1)[0].trim()
+   if (!firstLine) return
+   const index = lines.findIndex((line, index) => {
+     if (index < cursor) return false
+     return line.trim() === firstLine ||
+       line.replace(/^(?:\s*(?:>|[-+*]|\d+[.)])\s+|\s*>)+/, '').trim() === firstLine
+   })
+   if (index < 0) return
+   cursor = index + part.raw.trimEnd().split('\n').length
+   if (part.type === 'heading' && part.depth <= 5) positions.set(headings.shift(), startLine + index)
+ })
+}
+
+const sourceMirror = document.createElement('div')
+sourceMirror.setAttribute('aria-hidden', 'true')
+sourceMirror.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word'
+let markdownOutline
+let outlineScrollTop
+
+function measureMarkdownOutline(){
+ if (!markdownOutline) return
+ const {view, entries} = markdownOutline
+ const editing = view === source
+ if (editing) {
+   const style = getComputedStyle(source)
+   Object.assign(sourceMirror.style, {
+     width: style.width,
+     font: style.font,
+     lineHeight: style.lineHeight,
+     tabSize: style.tabSize,
+     letterSpacing: style.letterSpacing
+   })
+   sourceMirror.textContent = source.value
+   page.append(sourceMirror)
+ }
+ const text = (editing ? sourceMirror : view).firstChild
+ if (text) {
+   const range = document.createRange()
+   const lines = [...text.data.matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)]
+   const bounds = (editing ? sourceMirror : view).getBoundingClientRect()
+   for (const entry of entries) {
+     const offset = lines[entry.line]?.index
+     if (offset == null || offset >= text.length) continue
+     range.setStart(text, offset)
+     range.setEnd(text, offset + 1)
+     entry.top = range.getBoundingClientRect().top - bounds.top
+   }
+ }
+ sourceMirror.remove()
+}
+
+function outline(sourceView, sourceHeadings){
+ const headings = [...article.querySelectorAll(outlineHeadingSelector)]
+ const entries = headings.map((heading, index) => ({
+   heading,
+   headingIndex: index + 1,
+   label: heading.textContent,
+   level: Number(heading.tagName.slice(1)),
+   line: sourceHeadings?.get(heading)
+ })).filter(entry => !sourceView || entry.line != null)
+ markdownOutline = sourceView ? {view: sourceView, entries} : null
+ measureMarkdownOutline()
+ const sections = entries.filter(({heading}) => !heading.matches('.document-title'))
+ outlinePanel.classList.toggle('is-empty', !sections.length)
+ if (sections.length === outlineItems.length && sections.every((entry, index) => {
+   const item = outlineItems[index]
+   return entry.label === item.label && entry.level === item.level
+ })) {
+   sections.forEach((entry, index) => Object.assign(outlineItems[index], entry))
+   if (outlineTarget && !outlineItems.includes(outlineTarget)) outlineTarget = null
+   highlight()
+   return
+ }
+ if (sections.length) outlinePanel.tabIndex = 0
  else outlinePanel.removeAttribute('tabindex')
  outlinePanel.removeAttribute('data-dismissed')
  outlineTarget = null
@@ -297,8 +387,8 @@ function outline(){
  outlineList.replaceChildren()
  outlineItems.length = 0
  const ancestors = []
- for (const heading of headings) {
-   const level = Number(heading.tagName.slice(1))
+ for (const entry of sections) {
+   const {label, level} = entry
    while (ancestors.length && ancestors.at(-1).level >= level) ancestors.pop()
    const parent = ancestors.at(-1)
    const mark = document.createElement('span')
@@ -306,17 +396,15 @@ function outline(){
    row.className = 'outline-row'
    row.classList.toggle('outline-root', !parent)
    row.style.setProperty('--depth', ancestors.length)
-   const label = heading.textContent
-   const headingButton = button(row, label, null, () => jumpToHeading(heading))
+   const headingButton = button(row, label, null, () => jumpToHeading(item))
    headingButton.className = 'outline-heading'
    const caption = document.createElement('span')
    caption.className = 'outline-caption'
    caption.textContent = label
    headingButton.append(caption)
-   const headingIndex = outlineItems.length + 1 + titleOffset
    const link = button(row, 'Скопировать ссылку', 'e6a7', () => {
      const url = new URL(location.href)
-     url.hash = 'heading-' + headingIndex
+     url.hash = 'heading-' + item.headingIndex
      copyLink(url.href)
    })
    link.className = 'outline-link'
@@ -328,7 +416,7 @@ function outline(){
      parent.toggle.className = 'outline-expand'
      setOutlineExpanded(parent, true)
    }
-   const item = {heading, headingIndex, level, parent, row, headingButton, mark}
+   const item = {...entry, parent, row, headingButton, mark}
    outlineItems.push(item)
    outlineMarks.append(mark)
    outlineList.append(row)
@@ -337,40 +425,23 @@ function outline(){
  highlight()
 }
 
-function jumpToHeading(heading){
- outlineTarget = heading
- const top = heading.getBoundingClientRect().top - scrollbox.getBoundingClientRect().top
+function headingTop(item){
+ if (!markdownOutline) return item.heading.getBoundingClientRect().top
+ return markdownOutline.view.getBoundingClientRect().top + item.top
+}
+
+function jumpToHeading(item){
+ if (!item) return
+ outlineTarget = item
+ const top = headingTop(item) - scrollbox.getBoundingClientRect().top
  scrollbox.scrollTo({top: scrollbox.scrollTop + top - 24, behavior: 'instant'})
+ outlineScrollTop = scrollbox.scrollTop
  highlight()
 }
 
-function jumpToMarkdownHeading(preview, index){
- const text = preview.firstChild
- if (!text || index < 1) return
-
- // Resolve the link using the same heading order as the rich-text outline.
- renderRich(text.data)
- const headings = article.querySelectorAll('.document-title,h1,h2,h3,h4,h5')
- const heading = headings[index - 1]
- if (!heading) return
-
- let block = heading
- while (block.parentElement !== article) block = block.parentElement
- let before = prefix
- for (let sibling = article.firstElementChild; sibling !== block; sibling = sibling.nextElementSibling) {
-   const original = originals.get(sibling)
-   before += original.raw + original.after
- }
-
- // The lexer normalizes line endings, so find the equivalent line in the original text.
- const lineIndex = before.split(/\r\n?|\n/).length - 1
- const lines = text.data.match(/[^\r\n]*(?:\r\n?|\n|$)/g)
- const offset = lines.slice(0, lineIndex).join('').length
- const target = document.createRange()
- target.setStart(text, offset)
- target.setEnd(text, offset + 1)
- const top = target.getBoundingClientRect().top - scrollbox.getBoundingClientRect().top
- scrollbox.scrollTo({top: scrollbox.scrollTop + top - 24, behavior: 'instant'})
+function jumpToMarkdownHeading(index){
+ jumpToHeading(outlineItems.find(item => item.headingIndex === index)
+   || markdownOutline?.entries.find(entry => entry.headingIndex === index))
 }
 
 function setOutlineExpanded(item, expanded){
@@ -399,8 +470,9 @@ $('#outline-collapse').onclick = () => {
 
 function highlight(){
  const cutoff = scrollbox.getBoundingClientRect().top + 25
- const current = outlineItems.find(({heading}) => heading === outlineTarget)
-   || outlineItems.findLast(({heading}) => heading.getBoundingClientRect().top <= cutoff)
+ if (outlineScrollTop !== scrollbox.scrollTop) outlineTarget = null
+ const current = outlineTarget && outlineItems.includes(outlineTarget) ? outlineTarget
+   : outlineItems.findLast(item => headingTop(item) <= cutoff)
    || outlineItems[0]
  for (const item of outlineItems) {
    const active = item === current
@@ -411,9 +483,10 @@ function highlight(){
  }
 }
 
-scrollbox.addEventListener('wheel', () => { outlineTarget = null }, {passive: true})
-scrollbox.addEventListener('pointerdown', () => { outlineTarget = null })
-scrollbox.addEventListener('touchstart', () => { outlineTarget = null }, {passive: true})
+new ResizeObserver(() => {
+ measureMarkdownOutline()
+ highlight()
+}).observe(scrollbox)
 outlinePanel.addEventListener('pointerleave', () => outlinePanel.removeAttribute('data-dismissed'))
 outlinePanel.addEventListener('focusin', event => {
  if (event.target === outlinePanel) outlinePanel.removeAttribute('data-dismissed')
