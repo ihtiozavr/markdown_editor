@@ -4,7 +4,15 @@ const widgetHandle = $('#widget-handle'), imageTools = $('#image-tools')
 const cellPlaceholder = $('#cell-placeholder')
 const name=new URLSearchParams(location.search).get('sample')==='release'?'Пример Markdown':'design_system'
 const key='saby-demo:'+name
-let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view-rich', past=[],future=[],selected=null
+const previousDesignSample = samples.design_system.replace(
+ '### 📊 Масштабируемость базовых компонентов',
+ () => sampleInfoBlock + '\n\n### 📊 Масштабируемость базовых компонентов'
+)
+function readDocument(storageKey){
+ const text=localStorage.getItem(storageKey)
+ return name==='design_system' && text===previousDesignSample ? samples.design_system : text
+}
+let saved=readDocument(key)??samples[name], draft=saved, mode='view-rich', past=[],future=[],selected=null
 const isEditing = (current = mode) => current === 'md' || current === 'rich'
 const icons={'Маркированный список':'e6c7','Нумерованный список':'e6c8','Чек-лист':'e76f','Гиперссылка':'e6a7','Изображение':'e9a3','Таблица':'e958','Эмодзи':'e9a7','Блок кода':'ea88','Инфоблок':'e64b','Цитата':'quote','HTML':'e9a2','Разделитель':'divider','Инлайн-иконка':'e9a7'}
 const toolbarIcons = {
@@ -339,7 +347,7 @@ function revisionDate(){
    : savedDate
 }
 function startEditing(){
- draft=localStorage.getItem(key+':draft')??saved
+ draft=readDocument(key+':draft')??saved
  display(mode==='view-rich'?'rich':'md')
  return false
 }
@@ -1683,7 +1691,7 @@ const sampleWidgets={
  'Инфоблок':['blockquote',/^> \[!NOTE\]/],
  'Цитата':['blockquote',/^> \*\*/]
 }
-const sampleWidgetTokens=marked.lexer(samples.design_system)
+const sampleWidgetTokens=marked.lexer(samples.design_system+'\n'+sampleInfoBlock)
 const releaseWidgetTokens=marked.lexer(samples['Пример Markdown'])
 
 function splitAtCaret(element){
