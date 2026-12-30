@@ -381,6 +381,17 @@ article .document-title::placeholder{color:var(--text-label_text-color)}
  padding:0;
 }
 #floating.link-widget-toolbar .tb__sep{padding-block:6px}
+#floating.image-widget-toolbar{
+ padding:2px;
+ gap:2px;
+ --tb-bd:color-mix(in srgb,var(--border-info_border-color) 20%,transparent);
+}
+#floating.image-widget-toolbar .tb__btn{
+ width:32px;
+ min-width:32px;
+ height:32px;
+ padding:0;
+}
 #text-toolbar{
  --tb-ic-def:var(--icon-icon-color);
  --tb-sep:color-mix(in srgb,var(--icon-icon-color) 6%,transparent);
@@ -630,10 +641,18 @@ article th[align=right],article td[align=right]{text-align:right}
  padding:0;
  color:var(--icon-unaccented_icon-color);
 }
+#floating .tb__btn.widget-handle{
+ width:24px;
+ min-width:24px;
+ padding:0;
+ border-radius:6px;
+ --tb-ic:var(--icon-unaccented_icon-color);
+ --tb-hover:var(--background-hover_background-color);
+}
 #widget-handle:hover{
  background:var(--background-hover_background-color);
 }
-#widget-handle i{font-size:24px;line-height:24px}
+#widget-handle i,#floating .widget-handle .tb__icon{font-size:24px;line-height:24px}
 #image-tools{
  visibility:hidden;
  display:flex;
@@ -700,6 +719,22 @@ body.rich-mode:has(article img.chosen:hover) #image-tools,
 #popup.widget-menu .ui-menu__item + .ui-menu__item{margin-top:6px}
 #popup.widget-menu .ui-menu__item i{color:var(--icon-secondary_icon-color)}
 #popup.widget-menu .delete-widget i{color:var(--icon-danger_icon-color)}
+#popup.widget-menu.image-menu{
+ width:254px;
+ padding:0;
+ overflow:visible;
+}
+.image-menu-list{
+ max-height:var(--widget-menu-max-height,calc(100dvh - 16px));
+ overflow:auto;
+ padding:8px;
+}
+#popup.image-menu .ui-menu__item{
+ min-height:38px;
+ padding-inline:12px;
+ font-size:16px;
+}
+#popup.image-menu .ui-menu__item + .ui-menu__item{margin-top:0}
 article .info-marker{
  float:left;
  margin:0 10px 0 0;
