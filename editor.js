@@ -52,6 +52,16 @@ converter.addRule('ordered',{filter:'li',replacement:(s,node)=>{
 }})
 let originals=new Map(), prefix=''
 const atomicWidgets = 'img,hr,input,.emoji'
+const focusableBlockWidgets = '.html-widget,.divider-widget'
+
+function dividerWidget(editable=true){
+ const node=document.createElement('hr')
+ node.className='divider-widget'
+ node.contentEditable='false'
+ if(editable)node.tabIndex=0
+ node.setAttribute('aria-label','Разделитель')
+ return node
+}
 const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'})
 const emojiPattern = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u
 
@@ -137,13 +147,15 @@ function readHtmlWidget(raw){
  }
 }
 
+const frontMatter=/^---\n[\s\S]*?\n---(?=\n|$)/
+
 function renderRich(md, editable=true){
  article.replaceChildren()
  originals.clear()
  prefix=''
  // Keep front matter, HTML groups and footnotes as editable source.
  const parts=md.split(/(^<details\b[^>]*>[\s\S]*?<\/details>|^\[\^[^\]]+\]:[^\n]*)/gim)
- const yaml=parts[0].match(/^---\n[\s\S]*?\n---(?=\n|$)/)?.[0]
+ const yaml=parts[0].match(frontMatter)?.[0]
  if(yaml)parts[0]=parts[0].slice(yaml.length)
  const blocks=yaml?[{raw:yaml,type:'raw'}]:[]
  parts.forEach((part,i)=>{
@@ -170,6 +182,8 @@ function renderRich(md, editable=true){
    if(widget){
      if(!editable)continue
      node=widget
+   }else if(token.type==='hr'){
+     node=dividerWidget(editable)
    }else if(plain){
      node.className='raw'
      node.textContent=raw
@@ -207,6 +221,7 @@ function renderRich(md, editable=true){
 function richText(){
  let result=prefix
  let previous
+ let startsWithDivider=false
  for(const el of article.childNodes){
    const orig=originals.get(el)
    let text
@@ -215,7 +230,10 @@ function richText(){
      paragraph.textContent = el.data
      text = converter.turndown(paragraph)
    }
-   else if(el.matches('.html-widget')){
+   else if(el.matches('.divider-widget')){
+     if(!result)startsWithDivider=true
+     text=orig?.raw??'---'
+   }else if(el.matches('.html-widget')){
      const code=encodeURIComponent(JSON.stringify(el.dataset.htmlCode)).replaceAll('-','%2D')
      text='<!-- saby-html:'+code+' -->'
    }else if(el.matches('.document-title')){
@@ -236,7 +254,8 @@ function richText(){
    result+=text+(orig?.after??'\n')
    previous=orig||{}
  }
- return result
+ // A leading blank line keeps two thematic breaks from being read as front matter.
+ return startsWithDivider&&frontMatter.test(result)?'\n'+result:result
 }
 
 function cleanElement(element){

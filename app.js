@@ -7,8 +7,9 @@ const name=new URLSearchParams(location.search).get('sample')==='release'?'Пр�
 const key='saby-demo:'+name
 let saved=localStorage.getItem(key)??samples[name], draft=saved, mode='view-rich', past=[],future=[],selected=null
 const isEditing = (current = mode) => current === 'md' || current === 'rich'
-const icons={'Маркированный список':'e6c7','Нумерованный список':'e6c8','Чек-лист':'e76f','Гиперссылка':'e6a7','Изображение':'e9a3','Таблица':'e958','Эмодзи':'e9a7','Блок кода':'ea88','Инфоблок':'e64b','Цитата':'quote','HTML':'e9a2','Инлайн-иконка':'e9a7'}
+const icons={'Маркированный список':'e6c7','Нумерованный список':'e6c8','Чек-лист':'e76f','Гиперссылка':'e6a7','Изображение':'e9a3','Таблица':'e958','Эмодзи':'e9a7','Блок кода':'ea88','Инфоблок':'e64b','Цитата':'quote','Разделитель':'divider','HTML':'e9a2','Инлайн-иконка':'e9a7'}
 const toolbarIcons = {
+  divider: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor"/></svg>',
   "quote": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 512 512\" aria-hidden=\"true\">\n<path transform=\"translate(0 480) scale(1 -1)\" d=\"M64 341Q64 359 76.5 371.5Q89 384 107 384H405Q423 384 435.5 371.5Q448 359 448 341V149Q448 131 435.5 118.5Q423 106 405 106H235L149 42V106H107Q89 106 76.5 118.5Q64 131 64 149ZM107 362Q98 362 91.5 356.0Q85 350 85 341V149Q85 140 91.5 134.0Q98 128 107 128H405Q414 128 420.5 134.0Q427 140 427 149V341Q427 350 420.5 356.0Q414 362 405 362ZM272 258Q272 275 283.5 286.5Q295 298 312 298Q329 298 340.5 286.5Q352 275 352 258V255Q352 217 326 193L299 165L312 218Q295 218 283.5 229.5Q272 241 272 258ZM200 298Q217 298 228.5 286.5Q240 275 240 258V255Q240 217 214 193L187 165L200 218Q183 218 171.5 229.5Q160 241 160 258Q160 275 171.5 286.5Q183 298 200 298Z\" fill=\"currentColor\"/>\n</svg>",
   "voice": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\">\n<rect x=\"11.5\" y=\"2\" width=\"1\" height=\"20\" rx=\"0.5\" fill=\"currentColor\"/>\n<rect x=\"7\" y=\"6\" width=\"1\" height=\"12\" rx=\"0.5\" fill=\"currentColor\"/>\n<rect x=\"2\" y=\"9\" width=\"1\" height=\"6\" rx=\"0.5\" fill=\"currentColor\"/>\n<rect x=\"16\" y=\"6\" width=\"1\" height=\"12\" rx=\"0.5\" fill=\"currentColor\"/>\n<rect x=\"21\" y=\"9\" width=\"1\" height=\"6\" rx=\"0.5\" fill=\"currentColor\"/>\n</svg>",
   "ai": "<img src=\"imgIcon.svg\" alt=\"\">"
@@ -725,6 +726,8 @@ function widget(element, cell=null, selection=null){
    return
  }
  const isHtml=element.matches('.html-widget')
+ const isDivider=element.matches('.divider-widget')
+ if(isDivider)floating.setAttribute('aria-label','Разделитель')
  if(isHtml){
    floatingButton(floating,'Настройки','e75d',()=>showHtmlEditor(element))
  }
@@ -742,9 +745,9 @@ function widget(element, cell=null, selection=null){
    preview('Скопировать код','e6a7')
  }
  widgetDeleteButton(floating,()=>deleteWidget(element))
- if(isHtml){
+ if(isHtml||isDivider){
    const more=floatingButton(floating,'Ещё','eab4',()=>{})
-   more.dataset.htmlWidgetMore=''
+   more.dataset.staticWidgetMore=''
  }else if(element.matches('img')){
    const more=floatingButton(floating,'Открыть меню','eab4',event=>showWidgetMenu(event.currentTarget,element,true))
    more.setAttribute('aria-controls',popup.id)
@@ -760,9 +763,9 @@ article.onclick=e=>{
    if(getSelection().isCollapsed&&link.hasAttribute('href'))widget(link)
    return
  }
- const html=e.target.closest('.html-widget')
- if(html){
-   focusHtmlWidget(html)
+ const atomic=e.target.closest(focusableBlockWidgets)
+ if(atomic){
+   focusBlockWidget(atomic)
    return
  }
  const element=e.target.closest('img,table,pre,hr,.emoji')
@@ -772,13 +775,13 @@ article.onclick=e=>{
  }
 }
 article.addEventListener('mousedown',e=>{
- if(mode==='rich'&&e.target.closest('.html-widget'))e.preventDefault()
+ if(mode==='rich'&&e.target.closest(focusableBlockWidgets))e.preventDefault()
 })
 for(const bar of [tools,floating,textToolbar,quickInsert,imageTools,widgetHandle]){
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
 }
 document.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-html-widget-more]'))return
+ if(e.target.closest('[data-static-widget-more]'))return
  if(!popup.hidden&&!e.target.closest('.link-opening-menu,.link-opening-trigger')){
    const trigger=popup.querySelector('.link-opening-trigger[aria-expanded=true]')
    if(trigger)trigger.click()
@@ -1073,20 +1076,20 @@ function syncSelection(){
  const selection=getSelection()
  if(mode!=='rich'||titleFocused||!selection.rangeCount||!article.contains(selection.anchorNode)||!article.contains(selection.focusNode))return
  const next=selection.getRangeAt(0)
- const html=editorElement(next.startContainer)?.closest('.html-widget')
- if(next.collapsed&&html){
-   focusHtmlWidget(html)
+ const atomic=editorElement(next.startContainer)?.closest(focusableBlockWidgets)
+ if(next.collapsed&&atomic){
+   focusBlockWidget(atomic)
    return
  }
  if(next.collapsed&&next.startContainer===article){
    const before=article.childNodes[next.startOffset-1]
    const after=article.childNodes[next.startOffset]
-   const widgetAtCaret=[before,after].find(node=>node?.nodeType===Node.ELEMENT_NODE&&node.matches('.html-widget'))
+   const widgetAtCaret=[before,after].find(node=>node?.nodeType===Node.ELEMENT_NODE&&node.matches(focusableBlockWidgets))
    if(widgetAtCaret){
      const forward=range&&article.contains(range.startContainer)
        ? range.comparePoint(article,next.startOffset)>=0
        : widgetAtCaret===before
-     movePastHtmlWidget(widgetAtCaret,forward)
+     movePastBlockWidget(widgetAtCaret,forward)
      return
    }
  }
@@ -1287,7 +1290,7 @@ function newCell(tag,align){
  if(align)cell.setAttribute('align',align)
  return cell
 }
-function focusHtmlWidget(node){
+function focusBlockWidget(node){
  node.focus({preventScroll:true})
  getSelection().removeAllRanges()
  range=null
@@ -1295,7 +1298,7 @@ function focusHtmlWidget(node){
  position()
 }
 
-function movePastHtmlWidget(node,forward){
+function movePastBlockWidget(node,forward){
  const property=forward?'nextElementSibling':'previousElementSibling'
  let target=node[property]
  while(target?.matches('.html-widget,hr,.document-title,p:has(> img:only-child)'))target=target[property]
@@ -1309,10 +1312,9 @@ function movePastHtmlWidget(node,forward){
  position()
 }
 
-function insertHtmlWidget(){
+function insertBlockWidgetAtCaret(node){
  const caret=restore().cloneRange()
  caret.collapse(true)
- const node=htmlWidget()
  const block=currentBlock()
  if(caret.startContainer===article){
    article.insertBefore(node,article.childNodes[caret.startOffset]??null)
@@ -1332,16 +1334,15 @@ function insertHtmlWidget(){
      block.after(node)
    }
  }else insertBlock(node,false,block)
- focusHtmlWidget(node)
+ focusBlockWidget(node)
  record()
- showHtmlEditor(node)
 }
 
 function showHtmlEditor(node){
  const original=node.dataset.htmlCode
  const form=editorForm(node,'Вставка HTML',()=>{
    node.dataset.htmlCode=field.value
-   focusHtmlWidget(node)
+   focusBlockWidget(node)
  },'link-editor html-editor')
  if(!form)return
  const submit=form.querySelector('button[type=submit]')
@@ -1356,7 +1357,7 @@ function showHtmlEditor(node){
  submit.before(reset)
  form.querySelector('[aria-label="Закрыть"]').onclick=()=>{
    closePopup()
-   focusHtmlWidget(node)
+   focusBlockWidget(node)
  }
  const card=document.createElement('div')
  card.className='link-editor-fields html-code-fields'
@@ -1743,7 +1744,12 @@ function widgetCommand(title,anchor){
    anchor=tools.querySelector('[aria-label="'+title+'"]')
    if(!anchor||!anchor.getClientRects().length)anchor=toolbarMenuTrigger
  }
- if(title==='HTML')insertHtmlWidget()
+ if(title==='Разделитель')insertBlockWidgetAtCaret(dividerWidget())
+ else if(title==='HTML'){
+   const node=htmlWidget()
+   insertBlockWidgetAtCaret(node)
+   showHtmlEditor(node)
+ }
  else if(listCommands[title])applyList(title)
  else if(title==='Гиперссылка'||title==='Изображение')showAssetEditor(anchor,title==='Гиперссылка'?'a':'img')
  else if(title==='Эмодзи'||title==='Инлайн-иконка')showEmoji(anchor,null,title==='Инлайн-иконка')
@@ -1841,7 +1847,7 @@ document.onkeydown=e=>{
    if(!popup.hidden&&popup.classList.contains('html-editor')){
      const node=popupAnchor
      closePopup()
-     focusHtmlWidget(node)
+     focusBlockWidget(node)
      return
    }
    if(!popup.hidden&&popup.classList.contains('file-menu')){
@@ -1880,9 +1886,14 @@ document.onkeydown=e=>{
    body.scrollIntoView({block:'nearest'})
    return
  }
- if(mode==='rich'&&e.target.matches('.html-widget')&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){
+ if(mode==='rich'&&e.target.matches('.divider-widget')&&['Backspace','Delete'].includes(e.key)){
    e.preventDefault()
-   movePastHtmlWidget(e.target,e.key==='ArrowRight'||e.key==='ArrowDown')
+   deleteWidget(e.target)
+   return
+ }
+ if(mode==='rich'&&e.target.matches(focusableBlockWidgets)&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){
+   e.preventDefault()
+   movePastBlockWidget(e.target,e.key==='ArrowRight'||e.key==='ArrowDown')
    return
  }
  if(mode==='rich'&&article.contains(e.target)&&!e.target.matches('.document-title')){

@@ -85,6 +85,19 @@ th{font-weight:600;text-align:left}th[align=center]{text-align:center}th[align=r
 pre,.raw{white-space:pre-wrap;overflow-wrap:anywhere}
 pre,code{background:#f4f5f7;border-radius:4px;padding:.1em .3em}pre{padding:1em}code{color:#a44035}pre code{color:inherit}
 hr{border:none;background:linear-gradient(transparent 48%,#acb5c7 48% 54%,transparent 54%);height:20px}
+article > .divider-widget{
+ height:9px;
+ margin-inline:-4px;
+ border-radius:2px;
+ background:linear-gradient(var(--extra-unaccented_color),var(--extra-unaccented_color)) center / calc(100% - 8px) 1px no-repeat;
+}
+.rich-mode article > .divider-widget{cursor:pointer}
+.rich-mode article > .divider-widget:focus-visible{
+ outline:1px solid var(--border-info_border-color);
+}
+#floating[aria-label="Разделитель"] .tb__btn--delete{
+ --tb-ic:var(--icon-danger_icon-color);
+}
 aside,nav{flex:none;width:54px;display:flex;align-items:center;flex-direction:column;color:#656c87}
 aside button,#tools button{display:grid;place-items:center;width:40px;height:38px;flex:none}
 aside .help{margin:auto 0 8px;background:#eeedff;border:1px solid #dcd7ff;border-radius:50%;width:32px;height:32px}
