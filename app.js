@@ -151,14 +151,6 @@ function positionPopup(){
    const bounds = scrollbox.getBoundingClientRect()
    popup.style.setProperty('--widget-menu-max-height', Math.max(0, bounds.height - 16) + 'px')
    const height = popup.offsetHeight
-   if (popup.classList.contains('image-menu')) {
-     const toolbar = floating.getBoundingClientRect()
-     const left = anchor.left + anchor.width / 2 - 32
-     const top = toolbar.bottom + 4
-     popup.style.left = Math.max(8, Math.min(left, innerWidth - width - 18)) + 'px'
-     popup.style.top = Math.max(bounds.top + 8, Math.min(top, bounds.bottom - height - 8)) + 'px'
-     return
-   }
    const beside = anchor.left - width - 10
    const fitsBeside = beside >= 8
    const left = fitsBeside ? beside : Math.min(anchor.left, innerWidth - width - 8)
@@ -538,6 +530,7 @@ function restore(){
 function deselect(){
  if(floating.contains(popupAnchor)||popupAnchor===selected)closePopup()
  if(selected){
+   if(selected.matches('img')&&handleWidget===selected&&hoveredWidget!==selected)widgetHandle.hidden=true
    selected.classList.remove('chosen')
    if(!selected.className)selected.removeAttribute('class')
  }
@@ -563,7 +556,7 @@ function positionToolbar(bar, rect){
 function position(){
  updateEditingTools()
  const tableSelectionRect=positionTableSelection()
- if(selected&&article.contains(selected)&&!selected.matches('.emoji')&&textToolbar.hidden){
+ if(selected&&article.contains(selected)&&!selected.matches('.emoji,img')&&textToolbar.hidden){
    positionToolbar(floating,tableSelectionRect||selected.getBoundingClientRect())
  }else floating.hidden=true
  positionWidgetHover()
@@ -577,19 +570,14 @@ function floatingButton(bar,label,icon,action,caption=false){
  return control
 }
 let hoveredWidget=null, handleWidget=null
-function imageToolsTarget(){
- if(hoveredWidget?.matches('img'))return hoveredWidget
- if(selected?.matches('img'))return selected
- return null
-}
 const imageActions=[
- ['Загрузить','Заменить изображение','e671'],
- ['Редактировать','Редактировать изображение','e660'],
- ['Открыть на весь экран','Открыть на полный экран','e95f']
+ ['Заменить изображение','e671'],
+ ['Редактировать изображение','e660'],
+ ['Открыть на полный экран','e95f']
 ]
 function positionWidgetHover(){
  const cursorQuote=range?.collapsed&&cursorElement()?.closest('blockquote:not(.info)')
- if(popupAnchor!==widgetHandle)handleWidget=hoveredWidget||cursorQuote||null
+ if(popupAnchor!==widgetHandle)handleWidget=hoveredWidget||(selected?.matches('img')?selected:cursorQuote)||null
  const bounds=scrollbox.getBoundingClientRect()
  const right=bounds.right
  const visibleRect=element=>{
@@ -598,12 +586,12 @@ function positionWidgetHover(){
    return rect.top>=bounds.top&&rect.top<bounds.bottom&&rect.left<right?rect:null
  }
  const rect=visibleRect(handleWidget)
- widgetHandle.hidden=!rect||(handleWidget===selected&&selected.matches('img'))
+ widgetHandle.hidden=!rect
  if(!widgetHandle.hidden){
    widgetHandle.style.left=Math.max(bounds.left,rect.left-widgetHandle.offsetWidth)+'px'
    widgetHandle.style.top=rect.top+'px'
  }
- const image=visibleRect(imageToolsTarget())
+ const image=selected?.matches('img')&&visibleRect(selected)
  imageTools.hidden=!image
  if(!imageTools.hidden){
    const edge=Math.min(image.right,right)
@@ -641,29 +629,16 @@ document.addEventListener('pointerover',event=>{
  positionWidgetHover()
 })
 widgetHandle.onclick=()=>showWidgetMenu(widgetHandle,handleWidget)
-function showWidgetMenu(anchor,element,fromImageToolbar=false){
+function showWidgetMenu(anchor,element){
  if(!article.contains(element)||!openPopup(anchor,'widget-menu'))return
- const list=fromImageToolbar?document.createElement('div'):popup
- if(fromImageToolbar){
-   popup.classList.add('image-menu')
-   list.className='image-menu-list'
-   popup.append(list)
-   const dismiss=button(popup,'Закрыть меню',null,()=>{
-     closePopup()
-     anchor.focus({preventScroll:true})
-   })
-   dismiss.className='close-button close-button--external ui-menu__external-close'
- }
- const imageItems=fromImageToolbar?imageActions.map(([label,,icon])=>[label,icon]):[]
  for(const [label,icon] of [
-   ...imageItems,
    ['Вырезать','e969'],['Скопировать','e6fd'],['Вставить','e9a1'],['Дублировать','e669']
  ]){
-   const item=toolbarMenuItem(list,label,icon,()=>{})
+   const item=toolbarMenuItem(popup,label,icon,()=>{})
    item.setAttribute('aria-disabled','true')
    item.tabIndex=-1
  }
- toolbarMenuItem(list,'Удалить','eb72',()=>deleteWidget(element)).classList.add('delete-widget')
+ toolbarMenuItem(popup,'Удалить','eb72',()=>deleteWidget(element)).classList.add('delete-widget')
  positionPopup()
 }
 function widgetPreview(bar,label,icon,caption=false){
@@ -676,8 +651,8 @@ function widgetDeleteButton(bar,action,label='Удалить'){
  const control=floatingButton(bar,label,'eb72',action)
  control.classList.add('tb__btn--delete')
 }
-for(const [,label,icon] of imageActions)widgetPreview(imageTools,label,icon)
-widgetDeleteButton(imageTools,()=>deleteWidget(imageToolsTarget()),'Удалить изображение')
+for(const [label,icon] of imageActions)widgetPreview(imageTools,label,icon)
+widgetDeleteButton(imageTools,()=>deleteWidget(selected),'Удалить изображение')
 function deleteWidget(element){
  if(!element||!article.contains(element))return
  const parent=element.parentElement
@@ -710,12 +685,11 @@ function widget(element, cell=null, selection=null){
  widgetCell=cell
  tableSelection=selection
  element.classList.add('chosen')
- if(element.matches('.emoji')){
+ if(element.matches('.emoji,img')){
    position()
    return
  }
  floating.replaceChildren()
- floating.classList.toggle('image-widget-toolbar',element.matches('img'))
  floating.classList.toggle('table-widget-toolbar',element.matches('table'))
  const isLink=element.matches('a')
  floating.classList.toggle('link-widget-toolbar',isLink)
@@ -747,13 +721,7 @@ function widget(element, cell=null, selection=null){
  if(isHtml){
    floatingButton(floating,'Настройки','e75d',()=>showHtmlEditor(element))
  }
- if(element.matches('img')){
-   const handle=floatingButton(floating,'Меню виджета','eba3',event=>showWidgetMenu(event.currentTarget,element))
-   handle.classList.add('widget-handle')
-   handle.setAttribute('aria-controls',popup.id)
-   handle.setAttribute('aria-expanded','false')
-   for(const [label,,icon] of imageActions)preview(label,icon)
- }else if(element.matches('pre')){
+ if(element.matches('pre')){
    const language=element.querySelector('code')?.className.match(/language-(\S+)/)?.[1]
    preview(language||'Язык','ea88',true)
    const lines=preview('Номера строк','e6c8')
@@ -764,10 +732,7 @@ function widget(element, cell=null, selection=null){
  if(isHtml||isDivider){
    const more=floatingButton(floating,'Ещё','eab4',()=>{})
    more.dataset.staticWidgetMore=''
- }else if(element.matches('img')){
-   const more=floatingButton(floating,'Открыть меню','eab4',event=>showWidgetMenu(event.currentTarget,element,true))
-   more.setAttribute('aria-controls',popup.id)
-   more.setAttribute('aria-expanded','false')
+
  }
  position()
 }
